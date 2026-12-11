@@ -1,4 +1,5 @@
 import Combine
+import AppKit
 import SwiftUI
 
 /// Key Runner: Woolly runs along the meadow. Press the letter above each obstacle to jump over it.
@@ -16,6 +17,7 @@ final class RunnerGame: ObservableObject {
 
     @Published var obstacles: [Obstacle] = []
     @Published var phase: Phase = .ready
+    @Published var paused = false
     @Published var score = 0
     @Published var lives = 3
     @Published var level = 1
@@ -49,12 +51,13 @@ final class RunnerGame: ObservableObject {
     func start() {
         obstacles = []; score = 0; lives = 3; level = 1; combo = 0; jumped = 0
         jump = 0; jumpClock = nil; pending = []; spawnClock = 0.4; lastLetter = " "
+        paused = false
         phase = .playing
         SoundFX.shared.play(.whoosh)
     }
 
     func step(_ dt: Double) {
-        guard phase == .playing else { return }
+        guard phase == .playing, !paused else { return }
         scroll += speed * CGFloat(dt)
 
         spawnClock -= dt
@@ -96,7 +99,7 @@ final class RunnerGame: ObservableObject {
     }
 
     func press(_ raw: Character) {
-        guard phase == .playing, raw.isLetter else { return }
+        guard phase == .playing, !paused, raw.isLetter else { return }
         let key = Character(raw.lowercased())
         guard let index = obstacles.firstIndex(where: { !$0.cleared && $0.x <= zone }) else { return }
         if obstacles[index].letter == key {
@@ -135,10 +138,13 @@ struct KeyRunnerView: View {
                 track
             }
             if game.phase == .ready { startCard }
+            if game.paused && game.phase == .playing { pauseCard }
             if game.phase == .over { overCard }
         }
         .foregroundStyle(.white)
         .onReceive(timer) { _ in game.step(1.0 / 30.0) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in pauseGame() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMiniaturizeNotification)) { _ in pauseGame() }
         .onChange(of: field) { _, new in
             for ch in new { game.press(ch) }
             if !new.isEmpty { field = "" }
@@ -152,6 +158,33 @@ struct KeyRunnerView: View {
             if phase == .playing { finished = false; field = ""; focused = true }
         }
         .onAppear { focused = true }
+    }
+
+    private func pauseGame() {
+        guard game.phase == .playing, !game.paused else { return }
+        game.paused = true
+        field = ""
+        Speaker.shared.stop()
+    }
+
+    private var pauseCard: some View {
+        ZStack {
+            Color.black.opacity(0.35).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Image(systemName: "pause.circle.fill").font(.system(size: 54)).foregroundStyle(Clay.sky)
+                Text("Paused").font(.display(44)).foregroundStyle(Clay.ink)
+                Text("Take a breather. The game is waiting for you.")
+                    .font(.system(size: 16, design: .rounded)).foregroundStyle(Clay.ink.opacity(0.7))
+                Button { game.paused = false; focused = true } label: {
+                    Text("Resume").font(.system(size: 20, weight: .bold, design: .rounded))
+                        .padding(.horizontal, 40).padding(.vertical, 14)
+                        .background(Clay.ink, in: Capsule()).foregroundStyle(Clay.lime)
+                }
+                .buttonStyle(ClayPress()).keyboardShortcut(.defaultAction)
+            }
+            .padding(34)
+            .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Clay.cream).shadow(color: .black.opacity(0.25), radius: 20, y: 10))
+        }
     }
 
     private var header: some View {
@@ -173,6 +206,12 @@ struct KeyRunnerView: View {
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
+            Button { pauseGame() } label: {
+                Image(systemName: "pause.fill").font(.system(size: 15, weight: .bold))
+                    .frame(width: 40, height: 40).background(Circle().fill(.white.opacity(0.9))).foregroundStyle(Clay.ink)
+            }
+            .buttonStyle(.plain).keyboardShortcut(.cancelAction).help("Pause (Esc)")
+            .opacity(game.phase == .playing ? 1 : 0.4).disabled(game.phase != .playing)
             AudioControls()
         }
         .padding(.horizontal, 28).padding(.top, 20)
