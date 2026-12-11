@@ -146,6 +146,55 @@ struct ClayBackdrop: View {
         c.fill(Path(ellipseIn: CGRect(x: x + ox - 22 * s, y: base - 96 * s, width: 22 * s, height: 16 * s)), with: .color(Color(red: 0.55, green: 0.82, blue: 0.45).opacity(0.7)))
     }
 
+
+    // MARK: Animals
+
+    private static func bird(_ c: inout GraphicsContext, x: CGFloat, y: CGFloat, s: CGFloat, flap: CGFloat) {
+        let ink = Color(red: 0.10, green: 0.28, blue: 0.30)
+        var wings = Path()
+        wings.move(to: CGPoint(x: x - 16 * s, y: y - flap * 9 * s))
+        wings.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x - 8 * s, y: y - 7 * s - flap * 6 * s))
+        wings.addQuadCurve(to: CGPoint(x: x + 16 * s, y: y - flap * 9 * s), control: CGPoint(x: x + 8 * s, y: y - 7 * s - flap * 6 * s))
+        c.stroke(wings, with: .color(ink), style: StrokeStyle(lineWidth: 3.4 * s, lineCap: .round, lineJoin: .round))
+        c.fill(Path(ellipseIn: CGRect(x: x - 3 * s, y: y - 2 * s, width: 6 * s, height: 6 * s)), with: .color(ink))
+    }
+
+    private static func goat(_ c: inout GraphicsContext, x: CGFloat, base: CGFloat, s: CGFloat, facing: CGFloat, t: Double, phase: Double) {
+        let cream = Color(red: 0.98, green: 0.95, blue: 0.88)
+        let shade = Color(red: 0.84, green: 0.78, blue: 0.68)
+        let hoof = Color(red: 0.36, green: 0.30, blue: 0.26)
+        let graze = CGFloat(max(0, sin(t * 0.8 + phase)))            // head dips to graze
+        func fx(_ v: CGFloat) -> CGFloat { x + v * facing * s }
+        // shadow
+        c.fill(Path(ellipseIn: CGRect(x: x - 30 * s, y: base - 4 * s, width: 60 * s, height: 10 * s)), with: .color(.black.opacity(0.18)))
+        // legs
+        for lx: CGFloat in [-17, -9, 10, 18] {
+            c.fill(Path(roundedRect: CGRect(x: fx(lx) - 2.6 * s, y: base - 17 * s, width: 5.2 * s, height: 17 * s), cornerRadius: 2.4 * s), with: .color(shade))
+            c.fill(Path(roundedRect: CGRect(x: fx(lx) - 2.8 * s, y: base - 3 * s, width: 5.6 * s, height: 3.4 * s), cornerRadius: 1.4 * s), with: .color(hoof))
+        }
+        // tail
+        c.fill(Path(ellipseIn: CGRect(x: fx(-27) - 4 * s, y: base - 41 * s, width: 8 * s, height: 7 * s)), with: .color(cream))
+        // body
+        c.fill(Path(ellipseIn: CGRect(x: x - 26 * s, y: base - 41 * s, width: 52 * s, height: 28 * s)), with: .color(shade))
+        c.fill(Path(ellipseIn: CGRect(x: x - 26 * s, y: base - 44 * s, width: 52 * s, height: 28 * s)), with: .color(cream))
+        // neck + head
+        let hx = fx(30), hy = base - 48 * s + graze * 15 * s
+        var neck = Path()
+        neck.move(to: CGPoint(x: fx(18), y: base - 38 * s))
+        neck.addLine(to: CGPoint(x: hx, y: hy))
+        c.stroke(neck, with: .color(cream), style: StrokeStyle(lineWidth: 12 * s, lineCap: .round))
+        c.fill(Path(ellipseIn: CGRect(x: hx - 10 * s, y: hy - 8 * s, width: 20 * s, height: 16 * s)), with: .color(cream))
+        c.fill(Path(ellipseIn: CGRect(x: hx + (facing > 0 ? 3 : -11) * s, y: hy - 1 * s, width: 8 * s, height: 7 * s)), with: .color(shade))
+        // ear, eye, horn, beard
+        c.fill(Path(ellipseIn: CGRect(x: hx - (facing > 0 ? 12 : -6) * s, y: hy - 7 * s, width: 7 * s, height: 4 * s)), with: .color(shade))
+        c.fill(Path(ellipseIn: CGRect(x: hx + (facing > 0 ? 1 : -4) * s, y: hy - 4 * s, width: 3 * s, height: 3 * s)), with: .color(Color(red: 0.12, green: 0.1, blue: 0.1)))
+        var horn = Path()
+        horn.move(to: CGPoint(x: hx - facing * 2 * s, y: hy - 7 * s))
+        horn.addQuadCurve(to: CGPoint(x: hx - facing * 12 * s, y: hy - 19 * s), control: CGPoint(x: hx - facing * 12 * s, y: hy - 8 * s))
+        c.stroke(horn, with: .color(Color(red: 0.86, green: 0.78, blue: 0.58)), style: StrokeStyle(lineWidth: 3.4 * s, lineCap: .round))
+        c.fill(Path(ellipseIn: CGRect(x: hx + facing * 5 * s - 2 * s, y: hy + 6 * s, width: 4 * s, height: 7 * s)), with: .color(shade))
+    }
+
     private static func paint(_ c: inout GraphicsContext, size: CGSize, t: Double) {
         let w = size.width, h = size.height
         c.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
@@ -161,6 +210,14 @@ struct ClayBackdrop: View {
                 layer.fill(Path(ellipseIn: CGRect(x: x - w * cloud.2 / 2, y: h * cloud.1, width: w * cloud.2, height: h * 0.06)),
                            with: .color(.white.opacity(0.7)))
             }
+        }
+
+        // Birds crossing the sky
+        for n in 0..<4 {
+            let speed = 14.0 + Double(n) * 5
+            let x = (t * speed + Double(n) * w * 0.31).truncatingRemainder(dividingBy: w + 160) - 80
+            let y = h * (0.07 + 0.045 * Double(n)) + sin(t * 0.9 + Double(n) * 2) * 9
+            bird(&c, x: CGFloat(x), y: CGFloat(y), s: 0.9 - CGFloat(n) * 0.1, flap: CGFloat(sin(t * 9 + Double(n) * 1.7)))
         }
 
         func hillY(_ x: CGFloat, base: CGFloat, amp: CGFloat, phase: CGFloat) -> CGFloat {
@@ -193,6 +250,25 @@ struct ClayBackdrop: View {
                     else { leafy(&c, x: x, base: base, s: s, sway: sway) }
                 }
             }
+            // Small, distant trees scattered along the middle of the hills
+            if index < 2 {
+                let small: [CGFloat] = index == 0 ? [0.40, 0.52, 0.63, 0.86] : [0.45, 0.56, 0.68, 0.76, 0.92]
+                for (n, f) in small.enumerated() {
+                    let x = w * f
+                    let base = hillY(x, base: layer.0, amp: layer.1, phase: layer.2) + 6
+                    let s: CGFloat = 0.32 + CGFloat(rnd(n * 7 + index * 3 + 40)) * 0.14
+                    let sway = CGFloat(sin(t * 1.3 + Double(n) * 2.1))
+                    if (n + index) % 2 == 0 { leafy(&c, x: x, base: base, s: s, sway: sway) }
+                    else { pine(&c, x: x, base: base, s: s, sway: sway) }
+                }
+            }
+        }
+        // Goats grazing on the front hill
+        let front = layers[2]
+        for (gx, scale, face, phase) in [(0.58, CGFloat(0.72), CGFloat(-1), 0.0), (0.66, CGFloat(0.46), CGFloat(-1), 1.7), (0.80, CGFloat(0.62), CGFloat(1), 3.1)] {
+            let x = w * gx
+            let base = hillY(x, base: front.0, amp: front.1, phase: front.2) + 12
+            goat(&c, x: x, base: base, s: scale, facing: face, t: t, phase: phase)
         }
         // Clay grain
         for i in 0..<900 {
@@ -204,36 +280,28 @@ struct ClayBackdrop: View {
     }
 }
 
-/// App mark: a clay keyboard that has seen some mud.
+enum AppResources {
+    /// Packaged app: Contents/Resources/Logo.png. Development (`swift run`): the SwiftPM resource bundle.
+    static let logo: NSImage? = {
+        if let url = Bundle.main.url(forResource: "Logo", withExtension: "png") { return NSImage(contentsOf: url) }
+        return Bundle.module.url(forResource: "Logo", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
+    }()
+}
+
+/// App mark: the clay muddy-keyboard logo, loaded from the bundled Logo.png.
 struct LogoMark: View {
     var width: CGFloat = 58
+    static let image: NSImage? = AppResources.logo
     var body: some View {
-        let h = width * 0.66
-        let mud = Color(red: 0.42, green: 0.27, blue: 0.16)
-        ZStack {
-            RoundedRectangle(cornerRadius: h * 0.24, style: .continuous).fill(Clay.ink.opacity(0.55)).offset(y: h * 0.08)
-            RoundedRectangle(cornerRadius: h * 0.24, style: .continuous)
-                .fill(LinearGradient(colors: [.white, Color(red: 0.88, green: 0.93, blue: 0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            VStack(spacing: h * 0.07) {
-                ForEach(0..<3, id: \.self) { row in
-                    HStack(spacing: h * 0.07) {
-                        ForEach(0..<(row == 2 ? 4 : 5), id: \.self) { col in
-                            RoundedRectangle(cornerRadius: h * 0.06, style: .continuous)
-                                .fill([Clay.coral, Clay.sun, Clay.sky, Clay.lime, Clay.coral][(row + col) % 5])
-                                .frame(width: row == 2 && col == 1 ? h * 0.30 : h * 0.17, height: h * 0.17)
-                        }
-                    }
-                }
+        Group {
+            if let image = Self.image {
+                Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+            } else {
+                RoundedRectangle(cornerRadius: width * 0.22, style: .continuous).fill(Clay.lime)
             }
-            // mud
-            Ellipse().fill(mud.opacity(0.85)).frame(width: h * 0.44, height: h * 0.26).offset(x: -h * 0.32, y: -h * 0.12)
-            Ellipse().fill(mud.opacity(0.8)).frame(width: h * 0.30, height: h * 0.2).offset(x: h * 0.40, y: h * 0.16)
-            Circle().fill(mud.opacity(0.85)).frame(width: h * 0.10).offset(x: h * 0.10, y: -h * 0.30)
-            Capsule().fill(mud.opacity(0.9)).frame(width: h * 0.09, height: h * 0.3).offset(x: -h * 0.18, y: h * 0.40)
-            Circle().fill(mud.opacity(0.9)).frame(width: h * 0.11).offset(x: -h * 0.18, y: h * 0.58)
         }
-        .frame(width: width, height: h)
-        .shadow(color: .black.opacity(0.22), radius: 6, x: 0, y: 8)
+        .frame(width: width, height: width)
+        .shadow(color: .black.opacity(0.28), radius: 8, x: 0, y: 8)
         .accessibilityLabel("Dirty Type")
     }
 }
@@ -295,7 +363,7 @@ struct HomeView: View {
                 sheet.frame(height: sheetHeight)
                 VStack {
                     HStack {
-                        LogoMark(width: 76)
+                        LogoMark(width: 64)
                         Spacer()
                         Button(action: onProfile) {
                             Text("Profile").font(.system(size: 15, weight: .semibold, design: .rounded))
