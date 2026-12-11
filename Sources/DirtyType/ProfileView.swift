@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Answer choices, shared by onboarding and the profile editor.
 enum Answers {
-    static let purposes = ["To type faster", "To play games", "To flex my fingers", "To get ready for work or school", "To learn proper touch typing"]
-    static let experiences = ["Hunt and peck, one finger at a time", "A few fingers, glancing at the keys", "Most fingers, sometimes looking", "All ten, eyes on the screen"]
-    static let minutes = [5, 10, 20, 30]
-    static let hardest = ["Accuracy: too many typos", "Speed: I’m just slow", "Reaching far keys and pinkies", "Numbers and symbols"]
+    static let purposes = ["To type super fast", "To play typing games", "To beat my friends", "To get ready for school", "Just for fun"]
+    static let experiences = ["One finger, hunting for keys", "A few fingers, peeking at the keys", "Most fingers, sometimes peeking", "All ten, eyes up!"]
+    static let minutes = [5, 10, 15, 20]
+    static let hardest = ["Oops, too many typos", "Going fast", "Reaching the far-away keys", "Numbers and symbols"]
 }
 
 struct ProfileView: View {
@@ -13,6 +13,7 @@ struct ProfileView: View {
     let onBack: () -> Void
     let onEraseAll: () -> Void
     @EnvironmentObject private var progress: LearnProgress
+    @EnvironmentObject private var rewards: Rewards
     @AppStorage("firstName") private var name = ""
     @AppStorage("goalWPM") private var goal = 0
     @AppStorage("purpose") private var purpose = ""
@@ -137,6 +138,8 @@ struct ProfileView: View {
                             goalCard.frame(width: 340)
                             aboutCard
                         }
+                        stickerBook
+                        grownUps
                         resetZone
                     }
                     .padding(.horizontal, 36).padding(.top, 26).padding(.bottom, 36)
@@ -160,6 +163,71 @@ struct ProfileView: View {
         .foregroundStyle(Clay.ink)
         .padding(24).frame(maxWidth: .infinity, minHeight: 250, maxHeight: 250, alignment: .topLeading)
         .clay(Clay.lime)
+    }
+
+    // MARK: Stickers and grown-ups
+
+    private var stickerBook: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("STICKER BOOK").font(.system(size: 12, weight: .bold, design: .monospaced)).tracking(2).opacity(0.65)
+                Spacer()
+                Text("\(rewards.owned.count) of \(Rewards.stickers.count)").font(.system(size: 13, weight: .bold, design: .rounded)).opacity(0.7)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128), spacing: 14)], spacing: 16) {
+                ForEach(Rewards.stickers) { sticker in
+                    let owned = rewards.owned.contains(sticker.id)
+                    VStack(spacing: 8) {
+                        StickerBadge(sticker: sticker, owned: owned)
+                        Text(sticker.title).font(.system(size: 14, weight: .bold, design: .rounded))
+                        Text(owned ? "Got it!" : sticker.hint).font(.system(size: 11, design: .rounded)).opacity(0.65)
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .opacity(owned ? 1 : 0.8)
+                }
+            }
+        }
+        .foregroundStyle(Clay.ink)
+        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(.white.opacity(0.7)))
+    }
+
+    private var grownUps: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("FOR GROWN-UPS").font(.system(size: 12, weight: .bold, design: .monospaced)).tracking(2).opacity(0.65)
+            HStack(alignment: .top, spacing: 28) {
+                VStack(alignment: .leading, spacing: 6) {
+                    fact("Lessons finished", "\(progress.completed) of \(progress.total)")
+                    fact("Stars collected", "\(progress.totalStars) of \(progress.maxStars)")
+                    fact("Current streak", rewards.streak == 1 ? "1 day" : "\(rewards.streak) days")
+                    fact("Best streak", rewards.bestStreak == 1 ? "1 day" : "\(rewards.bestStreak) days")
+                    fact("Daily practice goal", "\(dailyMinutes) minutes")
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Privacy").font(.system(size: 15, weight: .bold, design: .rounded))
+                    Text("Dirty Type works fully offline. There are no accounts, ads, links or chat. Your child's name, answers and progress are saved only on this Mac, and Erase everything below removes all of it.")
+                        .font(.system(size: 14, design: .rounded)).opacity(0.8).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        Text("Sounds").font(.system(size: 14, weight: .semibold, design: .rounded))
+                        SoundToggle().colorScheme(.light)
+                    }
+                }
+                .frame(maxWidth: 420, alignment: .leading)
+            }
+        }
+        .foregroundStyle(Clay.ink)
+        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Clay.sky.opacity(0.35)))
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 10) {
+            Text(label).font(.system(size: 14, design: .rounded)).opacity(0.75)
+            Spacer(minLength: 12)
+            Text(value).font(.system(size: 14, weight: .bold, design: .rounded))
+        }
+        .frame(width: 280)
     }
 
     private func stepButton(_ symbol: String, action: @escaping () -> Void) -> some View {
@@ -267,7 +335,7 @@ struct ProfileView: View {
                     }.buttonStyle(ClayPress()).keyboardShortcut(.cancelAction)
                     Button {
                         withAnimation { confirm = nil }
-                        if isAll { onEraseAll() } else { progress.reset(); show("Progress reset") }
+                        if isAll { onEraseAll() } else { progress.reset(); rewards.reset(); show("Progress reset") }
                     } label: {
                         Text(isAll ? "Yes, erase it all" : "Yes, reset").font(.system(size: 15, weight: .bold, design: .rounded))
                             .padding(.horizontal, 26).padding(.vertical, 11)

@@ -63,6 +63,7 @@ struct LessonView: View {
     let onClose: () -> Void
     let onOpen: (Lesson) -> Void
     @EnvironmentObject private var progress: LearnProgress
+    @EnvironmentObject private var rewards: Rewards
     @State private var stage = 0
     @State private var results: [(accuracy: Int, wpm: Int)] = []
     @State private var drillID = 0
@@ -93,6 +94,7 @@ struct LessonView: View {
             Spacer()
             Text(lesson.title).font(.display(26)).foregroundStyle(.white).softGlow()
             Spacer()
+            SoundToggle()
             Text(isFinished ? "Done" : "\(stage + 1) / \(totalStages)")
                 .font(.system(size: 14, weight: .bold, design: .monospaced))
                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -147,7 +149,7 @@ struct LessonView: View {
     @ViewBuilder private var content: some View {
         if isFinished {
             ResultView(lesson: lesson, results: results, onNext: { if let next = Curriculum.next(after: lesson.id) { onOpen(next) } }, onClose: onClose)
-                .onAppear { progress.record(lesson.id, stars: stars) }
+                .onAppear { progress.record(lesson.id, stars: stars); rewards.practiced(); rewards.evaluate(progress: progress) }
         } else if stage < lesson.slides.count {
             SlideView(slide: lesson.slides[stage], canGoBack: stage > 0,
                       onBack: { withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { stage -= 1 } },
@@ -319,13 +321,16 @@ struct DrillView: View {
         let before = Array(old), after = Array(new)
         let common = zip(before, after).prefix(while: { $0 == $1 }).count
         if after.count > common {
+            var slipped = false
             for index in common..<after.count {
                 attempts += 1
-                if index >= target.count || after[index] != target[index] { errors += 1 }
+                if index >= target.count || after[index] != target[index] { errors += 1; slipped = true }
             }
+            SoundFX.shared.play(slipped ? .wrong : (after.count % 2 == 0 ? .key : .keyAlt))
         }
         guard new == prompt, let started else { return }
         done = true
+        SoundFX.shared.play(.ding)
         let elapsed = max(Date().timeIntervalSince(started), 0.1)
         let wpm = Int((Double(prompt.count) / 5) / (elapsed / 60))
         let accuracy = attempts == 0 ? 100 : Int(Double(attempts - errors) / Double(attempts) * 100)
@@ -391,7 +396,11 @@ struct ResultView: View {
         .foregroundStyle(Clay.ink)
         .frame(maxWidth: .infinity)
         .task {
-            for i in 1...3 { try? await Task.sleep(for: .seconds(0.35)); shown = i }
+            for i in 1...3 {
+                try? await Task.sleep(for: .seconds(0.35)); shown = i
+                if i <= stars { SoundFX.shared.play(.star, volume: 0.8 + Float(i) * 0.07) }
+            }
+            if stars == 3 { try? await Task.sleep(for: .seconds(0.25)); SoundFX.shared.play(.win) }
         }
     }
 

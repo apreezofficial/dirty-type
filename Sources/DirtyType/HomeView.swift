@@ -47,6 +47,9 @@ struct ClayPress: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.975 : 1)
             .offset(y: configuration.isPressed ? 4 : 0)
             .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, pressed in
+                if pressed { SoundFX.shared.play(.click) }
+            }
     }
 }
 
@@ -349,8 +352,8 @@ struct HomeView: View {
     let upcoming: [String]
     let onLearn: () -> Void
     let onSpeed: () -> Void
+    let onGames: () -> Void
     let onProfile: () -> Void
-    @State private var wobble: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
@@ -369,6 +372,8 @@ struct HomeView: View {
                     HStack {
                         LogoMark(width: 64)
                         Spacer()
+                        StreakPill()
+                        SoundToggle()
                         Button(action: onProfile) {
                             Text("Profile").font(.system(size: 15, weight: .semibold, design: .rounded))
                                 .padding(.horizontal, 18).padding(.vertical, 9)
@@ -400,14 +405,13 @@ struct HomeView: View {
                                 Pill(icon: "target", text: goalWPM > 0 ? "Goal: \(goalWPM) WPM" : "Race the clock")
                             }
                         }
-                        ClayCard(title: "Games", subtitle: "Type to play. Arcade fun is on the way.",
-                                 color: Clay.coral, action: { withAnimation(.linear(duration: 0.45)) { wobble += 1 } }) { GamepadArt() } foot: {
+                        ClayCard(title: "Games", subtitle: "Type to play. Pop words before they land!",
+                                 color: Clay.coral, action: onGames) { GamepadArt() } foot: {
                             VStack(alignment: .leading, spacing: 12) {
                                 GamesPreview()
-                                Pill(icon: "lock.fill", text: "COMING SOON")
+                                Pill(icon: "play.fill", text: "PLAY WORD RAIN")
                             }
                         }
-                        .modifier(Shake(animatableData: wobble))
                     }
                 }
                 .padding(.horizontal, 36).padding(.top, 28).padding(.bottom, 30)
@@ -614,10 +618,12 @@ struct TypingPreview: View {
 
 /// "Last played" and "up next" for the Games card. No games exist yet, so it is honest about that.
 struct GamesPreview: View {
+    @EnvironmentObject private var rewards: Rewards
     private let upNext: [(String, String)] = [("cloud.rain.fill", "Word Rain"), ("figure.run", "Key Runner"), ("scope", "Spear Duel")]
     var body: some View {
         ClayInset(label: "LAST PLAYED") {
-            Text("Nothing yet. Your first game lands here.")
+            Text(rewards.rainPlays == 0 ? "Nothing yet. Your first game lands here."
+                                        : "Word Rain · \(rewards.rainLast) pts · best \(rewards.rainBest)")
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
             HStack(spacing: 6) {
                 ForEach(upNext.prefix(2), id: \.1) { item in

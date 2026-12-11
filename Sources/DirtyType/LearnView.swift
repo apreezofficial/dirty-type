@@ -165,8 +165,19 @@ struct LearnView: View {
         let base = (angle / 360).rounded(.down) * 360
         let target = base + 360 * 5 + (360 - (Double(k) + 0.5) * sweep)
         withAnimation(.timingCurve(0.15, 0.75, 0.12, 1, duration: 4.0)) { angle = target }
+        SoundFX.shared.play(.whoosh)
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(4.2))
+            // wheel ticks that slow down as the wheel does
+            let ticks = 34
+            var last = 0.0
+            for i in 1...ticks {
+                let at = 4.0 * (1 - pow(1 - Double(i) / Double(ticks), 1.0 / 2.6))
+                try? await Task.sleep(for: .seconds(max(0.005, at - last)))
+                last = at
+                SoundFX.shared.play(.tick, volume: 0.7)
+            }
+            try? await Task.sleep(for: .seconds(max(0.1, 4.2 - last)))
+            SoundFX.shared.play(.levelUp)
             withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { picked = Self.wheelLessons[k] }
             spinning = false
         }
