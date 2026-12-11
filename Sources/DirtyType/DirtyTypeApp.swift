@@ -54,7 +54,15 @@ struct RootView: View {
     @State private var mode = "Flow"
     private let modes = ["Flow", "Home row", "Reach"]
 
-    enum Route { case home, practice, learn, lesson(Lesson) }
+    enum Route { case home, practice, learn, lesson(Lesson), profile }
+
+    /// Full wipe: back to the welcome flow with no saved data.
+    private func eraseAll() {
+        progress.reset()
+        savedName = ""; name = ""; goalWPM = 0; purpose = ""; experience = ""; hardest = ""; dailyMinutes = 10
+        baseline = nil; step = 0; keyboardFound = false; route = .home
+        introComplete = false
+    }
 
     private func go(_ next: Route) { withAnimation(.easeInOut(duration: 0.3)) { route = next } }
 
@@ -78,7 +86,10 @@ struct RootView: View {
                              completed: progress.completed, total: progress.total, upcoming: Array(progress.upcomingTitles.prefix(2)),
                              onLearn: { go(.learn) },
                              onSpeed: { mode = "Flow"; go(.practice) },
-                             onProfile: { name = savedName; step = 0; keyboardFound = false; introComplete = false })
+                             onProfile: { go(.profile) })
+                        .transition(.opacity)
+                case .profile:
+                    ProfileView(layout: layout, onBack: { go(.home) }, onEraseAll: eraseAll)
                         .transition(.opacity)
                 case .learn:
                     LearnView(name: savedName, onBack: { go(.home) }, onOpen: { go(.lesson($0)) })

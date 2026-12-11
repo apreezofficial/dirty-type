@@ -175,6 +175,11 @@ final class LearnProgress: ObservableObject {
         UserDefaults.standard.set(stars, forKey: storageKey)
     }
 
+    func reset() {
+        stars = [:]
+        UserDefaults.standard.removeObject(forKey: storageKey)
+    }
+
     func isDone(_ id: String) -> Bool { (stars[id] ?? 0) > 0 }
     func stars(for id: String) -> Int { stars[id] ?? 0 }
     var totalStars: Int { stars.values.reduce(0, +) }
