@@ -65,7 +65,36 @@ struct RootView: View {
         introComplete = false
     }
 
-    private func go(_ next: Route) { withAnimation(.easeInOut(duration: 0.3)) { route = next } }
+    private func go(_ next: Route) {
+        SoundFX.shared.play(.swish)
+        withAnimation(.easeInOut(duration: 0.3)) { route = next }
+    }
+
+    private var mood: MusicBox.Mood {
+        guard introComplete else { return .meadow }
+        switch route {
+        case .rain, .runner: return .arcade
+        case .lesson, .practice: return .quiet
+        default: return .meadow
+        }
+    }
+
+    private func speakStep(_ step: Int) {
+        let line: String
+        switch step {
+        case 0: line = "What's your name?"
+        case 1: line = "Hi, \(savedName)! Let's look at your keyboard."
+        case 2: line = "Say hi! Type the sentence."
+        case 3: line = "One more time. You've got this!"
+        case 4: line = "Why are you here, \(savedName)?"
+        case 5: line = "How do you type today?"
+        case 6: line = "How long can you practice each day?"
+        case 7: line = "What feels the trickiest?"
+        case 8: line = "Pick your speed goal."
+        default: line = "Yay, \(savedName)! You're in."
+        }
+        Speaker.shared.say(line)
+    }
 
     var body: some View {
         ZStack {
@@ -129,6 +158,12 @@ struct RootView: View {
         }
         .environmentObject(progress)
         .environmentObject(rewards)
+        .onAppear { MusicBox.shared.set(mood); if !introComplete { speakStep(step) } }
+        .onChange(of: mood) { _, new in MusicBox.shared.set(new) }
+        .onChange(of: step) { _, new in
+            SoundFX.shared.play(new == 9 ? .win : .swish)
+            speakStep(new)
+        }
         .overlay(alignment: .top) {
             if let sticker = rewards.justEarned {
                 StickerToast(sticker: sticker).padding(.top, 24)
