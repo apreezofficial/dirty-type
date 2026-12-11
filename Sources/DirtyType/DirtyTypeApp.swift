@@ -50,7 +50,6 @@ struct RootView: View {
     @FocusState private var nameFocused: Bool
     @State private var step = 0
     @State private var layout = keyboardLayout()
-    @State private var keyboardFound = false
     @State private var baseline: TypingResult?
     @State private var mode = "Flow"
     private let modes = ["Flow", "Home row", "Reach"]
@@ -61,7 +60,7 @@ struct RootView: View {
     private func eraseAll() {
         progress.reset(); rewards.reset()
         savedName = ""; name = ""; goalWPM = 0; purpose = ""; experience = ""; hardest = ""; dailyMinutes = 10
-        baseline = nil; step = 0; keyboardFound = false; route = .home
+        baseline = nil; step = 0; route = .home
         introComplete = false
     }
 
@@ -83,7 +82,6 @@ struct RootView: View {
         let line: String
         switch step {
         case 0: line = "What's your name?"
-        case 1: line = "Hi, \(savedName)! Let's look at your keyboard."
         case 2: line = "Say hi! Type the sentence."
         case 3: line = "One more time. You've got this!"
         case 4: line = "Why are you here, \(savedName)?"
@@ -242,24 +240,6 @@ struct RootView: View {
                     .onSubmit { advanceName() }
                 whisper(cleanName.isEmpty ? "type it, then press return" : "press return ↵")
             }
-        case 1:
-            VStack(spacing: 26) {
-                headline(keyboardFound ? "Found it!" : "Hi, \(savedName)! Let’s look at your keyboard…")
-                if keyboardFound {
-                    Text(layout).font(.system(size: 30, weight: .semibold, design: .monospaced)).pixelShadow()
-                        .transition(.scale.combined(with: .opacity))
-                } else {
-                    DetectingDots()
-                }
-            }
-            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: keyboardFound)
-            .task {
-                keyboardFound = false
-                try? await Task.sleep(for: .seconds(1.6))
-                layout = keyboardLayout(); keyboardFound = true
-                try? await Task.sleep(for: .seconds(1.6))
-                step = 2
-            }
         case 2:
             VStack(spacing: 34) {
                 headline("Say hi.")
@@ -361,21 +341,7 @@ struct RootView: View {
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func advanceName() {
         guard !cleanName.isEmpty else { return }
-        savedName = String(cleanName.prefix(40)); step = 1
-    }
-}
-
-struct DetectingDots: View {
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
-            let phase = Int(timeline.date.timeIntervalSinceReferenceDate * 4) % 4
-            HStack(spacing: 10) {
-                ForEach(0..<3) { i in
-                    Rectangle().fill(.white).frame(width: 12, height: 12)
-                        .opacity(i < phase ? 1 : 0.25).pixelShadow()
-                }
-            }
-        }
+        savedName = String(cleanName.prefix(40)); layout = keyboardLayout(); step = 2
     }
 }
 
