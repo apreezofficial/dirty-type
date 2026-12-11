@@ -1,4 +1,5 @@
 import Combine
+import AppKit
 import SwiftUI
 
 /// Word Rain: words fall from the clouds. Type a word to pop it before it lands.
@@ -18,6 +19,7 @@ final class RainGame: ObservableObject {
 
     @Published var drops: [Drop] = []
     @Published var phase: Phase = .ready
+    @Published var paused = false
     @Published var score = 0
     @Published var lives = 3
     @Published var level = 1
@@ -36,6 +38,7 @@ final class RainGame: ObservableObject {
 
     func start() {
         drops = []; score = 0; lives = 3; level = 1; typed = ""; combo = 0; popped = 0; spawnClock = 0.6
+        paused = false
         phase = .playing
         SoundFX.shared.play(.whoosh)
     }
@@ -53,7 +56,7 @@ final class RainGame: ObservableObject {
     }
 
     func step(_ dt: Double) {
-        guard phase == .playing else { return }
+        guard phase == .playing, !paused else { return }
         spawnClock -= dt
         if spawnClock <= 0 {
             let fall = 0.075 + 0.012 * CGFloat(level - 1)
@@ -82,7 +85,7 @@ final class RainGame: ObservableObject {
 
     /// Called whenever the typed text changes.
     func input(_ text: String) {
-        guard phase == .playing else { return }
+        guard phase == .playing, !paused else { return }
         let lower = text.lowercased()
         guard !lower.isEmpty else { typed = ""; return }
         let live = drops.filter { $0.poppedAt == nil }
@@ -133,10 +136,13 @@ struct WordRainView: View {
                 overlay(title: "Word Rain", subtitle: "Words are falling! Type each one to pop it before it lands.", button: "Start")
                     .onAppear { Speaker.shared.say("Word Rain! Type each falling word to pop it before it lands.") }
             }
+            if game.paused && game.phase == .playing { pauseCard }
             if game.phase == .over { gameOver }
         }
         .foregroundStyle(.white)
         .onReceive(timer) { _ in game.step(1.0 / 30.0) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in pauseGame() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMiniaturizeNotification)) { _ in pauseGame() }
         .onChange(of: field) { _, new in game.input(new); if game.typed.isEmpty { field = "" } }
         .onChange(of: game.phase) { _, phase in
             if phase == .over && !finished {
@@ -147,6 +153,33 @@ struct WordRainView: View {
             if phase == .playing { finished = false; field = ""; focused = true }
         }
         .onAppear { focused = true }
+    }
+
+    private func pauseGame() {
+        guard game.phase == .playing, !game.paused else { return }
+        game.paused = true
+        field = ""
+        Speaker.shared.stop()
+    }
+
+    private var pauseCard: some View {
+        ZStack {
+            Color.black.opacity(0.35).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Image(systemName: "pause.circle.fill").font(.system(size: 54)).foregroundStyle(Clay.sky)
+                Text("Paused").font(.display(44)).foregroundStyle(Clay.ink)
+                Text("Take a breather. The game is waiting for you.")
+                    .font(.system(size: 16, design: .rounded)).foregroundStyle(Clay.ink.opacity(0.7))
+                Button { game.paused = false; focused = true } label: {
+                    Text("Resume").font(.system(size: 20, weight: .bold, design: .rounded))
+                        .padding(.horizontal, 40).padding(.vertical, 14)
+                        .background(Clay.ink, in: Capsule()).foregroundStyle(Clay.lime)
+                }
+                .buttonStyle(ClayPress()).keyboardShortcut(.defaultAction)
+            }
+            .padding(34)
+            .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Clay.cream).shadow(color: .black.opacity(0.25), radius: 20, y: 10))
+        }
     }
 
     private var header: some View {
@@ -169,6 +202,12 @@ struct WordRainView: View {
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
+            Button { pauseGame() } label: {
+                Image(systemName: "pause.fill").font(.system(size: 15, weight: .bold))
+                    .frame(width: 40, height: 40).background(Circle().fill(.white.opacity(0.9))).foregroundStyle(Clay.ink)
+            }
+            .buttonStyle(.plain).keyboardShortcut(.cancelAction).help("Pause (Esc)")
+            .opacity(game.phase == .playing ? 1 : 0.4).disabled(game.phase != .playing)
             AudioControls()
         }
         .padding(.horizontal, 28).padding(.top, 20)

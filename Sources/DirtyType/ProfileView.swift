@@ -211,9 +211,11 @@ struct ProfileView: View {
                     Text("Dirty Type works fully offline. There are no accounts, ads, links or chat. Your child's name, answers and progress are saved only on this Mac, and Erase everything below removes all of it.")
                         .font(.system(size: 14, design: .rounded)).opacity(0.8).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
-                        Text("Sounds").font(.system(size: 14, weight: .semibold, design: .rounded))
+                        Text("Music, sounds and voice").font(.system(size: 14, weight: .semibold, design: .rounded))
                         AudioControls()
                     }
+                    Text("Want a more natural narrator? Open System Settings, then Accessibility, Spoken Content, System Voice, Manage Voices, and download a Premium or Enhanced voice such as Joelle or Ava. Each is a few hundred MB, so use home Wi-Fi. It will show up in the Narrator voice list.")
+                        .font(.system(size: 13, design: .rounded)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: 420, alignment: .leading)
             }

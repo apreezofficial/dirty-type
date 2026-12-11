@@ -312,15 +312,26 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     static let shared = Speaker()
     private let synth = AVSpeechSynthesizer()
     /// Friendly voices that suit children, in the order they are offered.
-    static let preferred = ["Flo", "Sandy", "Shelley", "Junior", "Superstar", "Kathy", "Samantha"]
+    /// Child-like and friendly voices first. Downloaded Enhanced or Premium versions are always used when present.
+    static let preferred = ["Joelle", "Noelle", "Ava", "Zoe", "Allison", "Nicky", "Flo", "Sandy", "Shelley", "Junior", "Superstar", "Kathy", "Samantha"]
     private static let novelty: Set<String> = ["Junior", "Superstar"]
 
-    private func installed(_ name: String) -> AVSpeechSynthesisVoice? {
-        AVSpeechSynthesisVoice.speechVoices().first { $0.language == "en-US" && ($0.name == name || $0.name.hasPrefix(name + " ")) }
+    private func rank(_ voice: AVSpeechSynthesisVoice) -> Int {
+        voice.quality == .premium ? 2 : (voice.quality == .enhanced ? 1 : 0)
     }
 
-    /// The preferred voices that are actually installed on this Mac.
-    var available: [String] { Self.preferred.filter { installed($0) != nil } }
+    /// The best installed version of a voice, preferring Premium over Enhanced over standard.
+    private func installed(_ name: String) -> AVSpeechSynthesisVoice? {
+        AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language == "en-US" && ($0.name == name || $0.name.hasPrefix(name + " ")) }
+            .max { rank($0) < rank($1) }
+    }
+
+    /// The preferred voices that are installed on this Mac, natural-sounding ones first.
+    var available: [String] {
+        let found = Self.preferred.enumerated().compactMap { index, name in installed(name).map { (index, name, rank($0)) } }
+        return found.sorted { $0.2 != $1.2 ? $0.2 > $1.2 : $0.0 < $1.0 }.map(\.1)
+    }
 
     var chosenName: String {
         let saved = UserDefaults.standard.string(forKey: "voiceName") ?? ""
@@ -341,8 +352,9 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         let utterance = AVSpeechUtterance(string: text)
         let name = chosenName
         utterance.voice = installed(name) ?? AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = 0.5
-        utterance.pitchMultiplier = Self.novelty.contains(name) ? 1.0 : 1.2
+        let natural = installed(name).map { rank($0) > 0 } ?? false
+        utterance.rate = natural ? 0.48 : 0.5
+        utterance.pitchMultiplier = (Self.novelty.contains(name) || natural) ? 1.0 : 1.2
         utterance.volume = 0.95
         MusicBox.shared.duck(true)
         synth.speak(utterance)
