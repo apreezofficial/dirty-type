@@ -28,6 +28,7 @@ struct TypingSession: View {
     let prompt: String
     let layout: String
     var bare = false
+    var ignoreCase = false
     let onComplete: (TypingResult) -> Void
     @State private var input = ""
     @State private var started: Date?
@@ -35,6 +36,9 @@ struct TypingSession: View {
     @State private var attempts = 0
     @State private var errors = 0
     @FocusState private var focused: Bool
+    private func same(_ a: Character, _ b: Character) -> Bool {
+        ignoreCase ? a.lowercased() == b.lowercased() : a == b
+    }
     private var nextCharacter: String {
         input.count < prompt.count ? String(Array(prompt)[input.count]).lowercased() : ""
     }
@@ -88,7 +92,7 @@ struct TypingSession: View {
                 part.foregroundColor = index < typed.count ? (typed[index] == character ? .white : Color(red: 1, green: 0.42, blue: 0.42)) : .white.opacity(0.55)
                 if index == typed.count { part.backgroundColor = .white.opacity(0.3) }
             } else {
-                part.foregroundColor = index < typed.count ? (typed[index] == character ? .white : .red) : .gray
+                part.foregroundColor = index < typed.count ? (same(typed[index], character) ? .white : .red) : .gray
                 if index == typed.count { part.backgroundColor = Palette.accent.opacity(0.3) }
             }
             output.append(part)
@@ -125,10 +129,10 @@ struct TypingSession: View {
         if after.count > prefix {
             for index in prefix..<after.count {
                 attempts += 1
-                if index >= target.count || after[index] != target[index] { errors += 1 }
+                if index >= target.count || !same(after[index], target[index]) { errors += 1 }
             }
         }
-        guard new == prompt, let started else { return }
+        guard (ignoreCase ? new.lowercased() == prompt.lowercased() : new == prompt), let started else { return }
         let elapsed = max(Date().timeIntervalSince(started), 0.1)
         let finished = TypingResult(wpm: Int((Double(prompt.count) / 5) / (elapsed / 60)),
                                     accuracy: attempts == 0 ? 100 : Int(Double(attempts - errors) / Double(attempts) * 100),

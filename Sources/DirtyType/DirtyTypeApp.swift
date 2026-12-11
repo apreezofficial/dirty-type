@@ -36,6 +36,12 @@ func keyboardLayout() -> String {
 struct RootView: View {
     @AppStorage("firstName") private var savedName = ""
     @AppStorage("introComplete") private var introComplete = false
+    @AppStorage("purpose") private var purpose = ""
+    @AppStorage("experience") private var experience = ""
+    @AppStorage("dailyMinutes") private var dailyMinutes = 10
+    @AppStorage("hardest") private var hardest = ""
+    @AppStorage("goalWPM") private var goalWPM = 0
+    @State private var goalDraft = 40
     @State private var name = ""
     @FocusState private var nameFocused: Bool
     @State private var step = 0
@@ -81,7 +87,8 @@ struct RootView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Find your flow, \(savedName).").font(.display(40)).tracking(-1)
-                    Text("Relax your shoulders. Let accuracy lead the way.").foregroundStyle(.secondary)
+                    Text(goalWPM > 0 ? "Goal: \(goalWPM) WPM  ·  \(dailyMinutes) min a day" : "Relax your shoulders. Let accuracy lead the way.")
+                        .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Profile") { name = savedName; step = 0; keyboardFound = false; introComplete = false }
@@ -111,12 +118,13 @@ struct RootView: View {
                     removal: .move(edge: .top).combined(with: .opacity)))
         }
         .animation(.spring(response: 0.7, dampingFraction: 0.85), value: step)
+        .padding(.bottom, 130)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
     }
 
-    private func headline(_ text: String) -> some View {
-        Text(text).font(.display(64)).tracking(-1.5)
+    private func headline(_ text: String, size: CGFloat = 64) -> some View {
+        Text(text).font(.display(size)).tracking(-1.5)
             .multilineTextAlignment(.center).pixelShadow()
     }
 
@@ -161,17 +169,49 @@ struct RootView: View {
         case 2:
             VStack(spacing: 34) {
                 headline("Say hi.")
-                TypingSession(prompt: "Hello, my name is \(savedName).", layout: layout, bare: true) { _ in
+                TypingSession(prompt: "Hello, my name is \(savedName).", layout: layout, bare: true, ignoreCase: true) { _ in
                     Task { try? await Task.sleep(for: .seconds(0.7)); step = 3 }
                 }
             }
         case 3:
             VStack(spacing: 34) {
                 headline("Once more, a little longer.")
-                TypingSession(prompt: "I am finding my rhythm, one word at a time.", layout: layout, bare: true) { result in
+                TypingSession(prompt: "I am finding my rhythm, one word at a time.", layout: layout, bare: true, ignoreCase: true) { result in
                     baseline = result
                     Task { try? await Task.sleep(for: .seconds(0.7)); step = 4 }
                 }
+            }
+        case 4:
+            question("Why are you here, \(savedName)?",
+                     ["To type faster", "To play games", "To flex my fingers",
+                      "To get ready for work or school", "To learn proper touch typing"]) { purpose = $0; step = 5 }
+        case 5:
+            question("How do you type today?",
+                     ["Hunt and peck, one finger at a time", "A few fingers, glancing at the keys",
+                      "Most fingers, sometimes looking", "All ten, eyes on the screen"]) { experience = $0; step = 6 }
+        case 6:
+            question("How much time can you give it each day?",
+                     ["5 minutes", "10 minutes", "20 minutes", "30 minutes or more"]) { answer in
+                dailyMinutes = Int(answer.prefix(while: \.isNumber)) ?? 10; step = 7 }
+        case 7:
+            question("What trips you up most?",
+                     ["Accuracy: too many typos", "Speed: I’m just slow",
+                      "Reaching far keys and pinkies", "Numbers and symbols"]) { answer in
+                hardest = answer
+                let base = baseline?.wpm ?? 30
+                goalDraft = max(20, ((Int(Double(base) * 1.25) + 4) / 5) * 5)
+                step = 8 }
+        case 8:
+            VStack(spacing: 26) {
+                headline("Set your goal.")
+                whisper("You warmed up at \(baseline?.wpm ?? 0) WPM. Pick a target you can reach in a few weeks.")
+                HStack(spacing: 34) {
+                    stepper("−") { goalDraft = max(10, goalDraft - 5) }
+                    Text("\(goalDraft)").font(.display(96)).monospacedDigit().pixelShadow().frame(minWidth: 200)
+                    stepper("+") { goalDraft = min(200, goalDraft + 5) }
+                }
+                Text("WPM").font(.system(size: 18, weight: .bold, design: .monospaced)).pixelShadow()
+                pill("Lock it in  →") { goalWPM = goalDraft; step = 9 }
             }
         default:
             VStack(spacing: 26) {
@@ -180,15 +220,37 @@ struct RootView: View {
                     Text("\(result.wpm) WPM  ·  \(result.accuracy)% accuracy")
                         .font(.system(size: 26, weight: .semibold, design: .monospaced)).pixelShadow()
                 }
-                Button { introComplete = true } label: {
-                    Text("Enter  →").font(.system(size: 20, weight: .bold, design: .monospaced))
-                        .padding(.horizontal, 28).padding(.vertical, 12)
-                        .background(.white, in: Capsule()).foregroundStyle(Color(red: 0.08, green: 0.28, blue: 0.16))
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.defaultAction)
+                whisper("Goal: \(goalWPM) WPM  ·  \(dailyMinutes) minutes a day")
+                pill("Enter  →") { introComplete = true }
             }
         }
+    }
+
+    private func question(_ title: String, _ options: [String], pick: @escaping (String) -> Void) -> some View {
+        VStack(spacing: 22) {
+            headline(title, size: 46)
+            ChoiceList(options: options, onPick: pick)
+        }
+    }
+
+    private func pill(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 20, weight: .bold, design: .monospaced))
+                .padding(.horizontal, 28).padding(.vertical, 12)
+                .background(.white, in: Capsule()).foregroundStyle(Color(red: 0.08, green: 0.28, blue: 0.16))
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.defaultAction)
+    }
+
+    private func stepper(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(symbol).font(.system(size: 34, weight: .bold, design: .monospaced))
+                .frame(width: 56, height: 56)
+                .overlay(Rectangle().stroke(.white, lineWidth: 3))
+                .pixelShadow()
+        }
+        .buttonStyle(.plain)
     }
 
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -214,4 +276,31 @@ struct DetectingDots: View {
 
 extension View {
     @ViewBuilder func pixelShadowIf(_ on: Bool) -> some View { if on { pixelShadow() } else { self } }
+}
+
+/// Bare option list: number keys 1–9 pick an answer, hover highlights.
+struct ChoiceList: View {
+    let options: [String]
+    let onPick: (String) -> Void
+    @State private var hovered: Int?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                Button { onPick(option) } label: {
+                    HStack(spacing: 14) {
+                        Text(hovered == index ? "▸" : "\(index + 1)")
+                            .font(.system(size: 18, weight: .bold, design: .monospaced)).frame(width: 26)
+                            .foregroundStyle(hovered == index ? Palette.accent : .white.opacity(0.75))
+                        Text(option).font(.custom("IowanOldStyle-Bold", size: 25)).pixelShadow()
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 5)
+                    .background(Capsule().fill(.white.opacity(hovered == index ? 0.2 : 0)))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .onHover { inside in hovered = inside ? index : (hovered == index ? nil : hovered) }
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
+            }
+        }
+    }
 }
