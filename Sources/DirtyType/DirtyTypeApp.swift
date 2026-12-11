@@ -41,6 +41,8 @@ struct RootView: View {
     @AppStorage("dailyMinutes") private var dailyMinutes = 10
     @AppStorage("hardest") private var hardest = ""
     @AppStorage("goalWPM") private var goalWPM = 0
+    @AppStorage("lessonsDone") private var lessonsDone = 0
+    @State private var inPractice = false
     @State private var goalDraft = 40
     @State private var name = ""
     @FocusState private var nameFocused: Bool
@@ -53,19 +55,34 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            if introComplete { Palette.background.ignoresSafeArea() } else { PixelScene() }
-            VStack(alignment: .leading, spacing: 28) {
-                HStack {
-                    Image(systemName: "keyboard.fill").foregroundStyle(Palette.accent)
-                    Text("dirty type").font(.display(26)).tracking(-0.5)
-                    Spacer()
-                    if introComplete {
+            if !introComplete {
+                PixelScene()
+                VStack(alignment: .leading, spacing: 28) {
+                    HStack {
+                        Image(systemName: "keyboard.fill").foregroundStyle(Palette.accent)
+                        Text("dirty type").font(.display(26)).tracking(-0.5)
+                        Spacer()
+                    }
+                    .pixelShadow()
+                    onboardingStage
+                }
+                .padding(40)
+            } else if !inPractice {
+                HomeView(name: savedName, goalWPM: goalWPM, lessonsDone: lessonsDone,
+                         onLearn: { mode = "Home row"; withAnimation(.easeInOut(duration: 0.3)) { inPractice = true } },
+                         onSpeed: { mode = "Flow"; withAnimation(.easeInOut(duration: 0.3)) { inPractice = true } },
+                         onProfile: { name = savedName; step = 0; keyboardFound = false; introComplete = false })
+                    .transition(.opacity)
+            } else {
+                Palette.background.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 28) {
+                    HStack {
+                        Image(systemName: "keyboard.fill").foregroundStyle(Palette.accent)
+                        Text("dirty type").font(.display(26)).tracking(-0.5)
+                        Spacer()
                         Text("YOUR DAILY MOMENT OF FOCUS").font(.caption.monospaced()).foregroundStyle(.secondary)
                     }
-                }
-                .pixelShadowIf(!introComplete)
-                if introComplete { practiceRoom } else { onboardingStage }
-                if introComplete {
+                    practiceRoom
                     Spacer(minLength: 0)
                     HStack {
                         Text("LESS RUSH. MORE RHYTHM.")
@@ -73,8 +90,9 @@ struct RootView: View {
                         Text("Made for your next small improvement.")
                     }.font(.caption.monospaced()).foregroundStyle(.secondary)
                 }
+                .padding(40)
+                .transition(.opacity)
             }
-            .padding(40)
         }
         .foregroundStyle(.white)
         .tint(Palette.accent)
@@ -91,11 +109,13 @@ struct RootView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Profile") { name = savedName; step = 0; keyboardFound = false; introComplete = false }
+                Button("← Home") { withAnimation(.easeInOut(duration: 0.3)) { inPractice = false } }
             }
             Picker("Practice", selection: $mode) { ForEach(modes, id: \.self) { Text($0) } }
                 .pickerStyle(.segmented)
-            TypingSession(prompt: practicePrompt, layout: layout) { _ in }.id(mode)
+            TypingSession(prompt: practicePrompt, layout: layout) { _ in
+                if mode == "Home row" && lessonsDone < 1 { lessonsDone = 1 }
+            }.id(mode)
         }
     }
 
