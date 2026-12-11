@@ -405,11 +405,11 @@ struct HomeView: View {
                                 Pill(icon: "target", text: goalWPM > 0 ? "Goal: \(goalWPM) WPM" : "Race the clock")
                             }
                         }
-                        ClayCard(title: "Games", subtitle: "Type to play. Pop words before they land!",
+                        ClayCard(title: "Games", subtitle: "Pop falling words and hop over rocks.",
                                  color: Clay.coral, action: onGames) { GamepadArt() } foot: {
                             VStack(alignment: .leading, spacing: 12) {
                                 GamesPreview()
-                                Pill(icon: "play.fill", text: "PLAY WORD RAIN")
+                                Pill(icon: "play.fill", text: "2 GAMES TO PLAY")
                             }
                         }
                     }
@@ -622,8 +622,8 @@ struct GamesPreview: View {
     private let upNext: [(String, String)] = [("cloud.rain.fill", "Word Rain"), ("figure.run", "Key Runner"), ("scope", "Spear Duel")]
     var body: some View {
         ClayInset(label: "LAST PLAYED") {
-            Text(rewards.rainPlays == 0 ? "Nothing yet. Your first game lands here."
-                                        : "Word Rain · \(rewards.rainLast) pts · best \(rewards.rainBest)")
+            Text(rewards.lastGame.isEmpty ? "Nothing yet. Your first game lands here."
+                                          : "\(rewards.lastGame) · \(rewards.lastScore) pts")
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
             HStack(spacing: 6) {
                 ForEach(upNext.prefix(2), id: \.1) { item in
