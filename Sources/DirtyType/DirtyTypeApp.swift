@@ -1,8 +1,20 @@
 import SwiftUI
 import Carbon
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.async {
+            NSApp.windows.first?.makeKeyAndOrderFront(nil)
+        }
+    }
+}
 
 @main
 struct DirtyTypeApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     var body: some Scene {
         WindowGroup { RootView().frame(minWidth: 880, minHeight: 720) }
             .defaultSize(width: 1040, height: 800)
@@ -25,6 +37,7 @@ struct RootView: View {
     @AppStorage("firstName") private var savedName = ""
     @AppStorage("introComplete") private var introComplete = false
     @State private var name = ""
+    @FocusState private var nameFocused: Bool
     @State private var step = 0
     @State private var layout = keyboardLayout()
     @State private var baseline: TypingResult?
@@ -86,6 +99,8 @@ struct RootView: View {
             Text("First, what should we call you?").font(.largeTitle.bold())
             Text("Your first name is all we need. It stays on this Mac.").foregroundStyle(.secondary)
             TextField("First name", text: $name).textFieldStyle(.roundedBorder).font(.title2).frame(maxWidth: 380)
+                .focused($nameFocused)
+                .onAppear { nameFocused = true }
                 .onSubmit { advanceName() }
             Button("Let’s meet →") { advanceName() }.buttonStyle(.borderedProminent)
                 .disabled(cleanName.isEmpty)
