@@ -60,13 +60,14 @@ struct Shake: GeometryEffect {
 // MARK: - Backdrop
 
 struct ClayBackdrop: View {
+    var showProps = true
     var body: some View {
         GeometryReader { geo in
             TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 ZStack {
                     Canvas { context, size in Self.paint(&context, size: size, t: t) }
-                    props(in: geo.size, t: t)
+                    if showProps { props(in: geo.size, t: t) }
                 }
             }
         }
@@ -342,7 +343,9 @@ struct ClayBall: View {
 struct HomeView: View {
     let name: String
     let goalWPM: Int
-    let lessonsDone: Int
+    let completed: Int
+    let total: Int
+    let upcoming: [String]
     let onLearn: () -> Void
     let onSpeed: () -> Void
     let onProfile: () -> Void
@@ -388,7 +391,7 @@ struct HomeView: View {
                         .foregroundStyle(Clay.ink.opacity(0.7))
                     HStack(spacing: 24) {
                         ClayCard(title: "Learn", subtitle: "Guided lessons, one finger at a time.",
-                                 color: Clay.lime, action: onLearn) { HandPlacementArt() } foot: { TrackView(done: lessonsDone) }
+                                 color: Clay.lime, action: onLearn) { HandPlacementArt() } foot: { TrackView(completed: completed, total: total, upcoming: upcoming) }
                         ClayCard(title: "Speed test", subtitle: "Race the clock. Beat your best.",
                                  color: Clay.sky, action: onSpeed) { StopwatchArt() } foot: {
                             VStack(alignment: .leading, spacing: 12) {
@@ -469,45 +472,41 @@ struct ClayCard<Art: View, Foot: View>: View {
 // MARK: - Learn track
 
 struct TrackView: View {
-    let done: Int
-    private let lessons = ["Hand placement", "Top row reach", "Bottom row reach", "Numbers & symbols", "Speed building"]
+    let completed: Int
+    let total: Int
+    let upcoming: [String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("FOUNDATIONS TRACK").font(.system(size: 11, weight: .bold, design: .monospaced)).tracking(1.2)
+                Text("YOUR TRACK").font(.system(size: 11, weight: .bold, design: .monospaced)).tracking(1.2)
                 Spacer()
-                Text("\(min(done, lessons.count)) / \(lessons.count)").font(.system(size: 12, weight: .bold, design: .monospaced))
+                Text("\(completed) / \(total)").font(.system(size: 12, weight: .bold, design: .monospaced))
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Clay.ink.opacity(0.18))
-                    if done > 0 {
-                        Capsule().fill(Clay.ink).frame(width: geo.size.width * CGFloat(min(done, lessons.count)) / CGFloat(lessons.count))
+                    if completed > 0 {
+                        Capsule().fill(Clay.ink).frame(width: geo.size.width * CGFloat(completed) / CGFloat(max(total, 1)))
                     }
                 }
             }.frame(height: 9)
-            ForEach(visible, id: \.self) { index in row(index) }
+            if upcoming.isEmpty {
+                Text("Track complete. Legend.").font(.system(size: 14, weight: .bold, design: .rounded))
+            }
+            ForEach(Array(upcoming.enumerated()), id: \.offset) { index, title in
+                HStack(spacing: 8) {
+                    Image(systemName: index == 0 ? "play.circle.fill" : "circle.dotted")
+                    Text(title).font(.system(size: 14, weight: index == 0 ? .bold : .medium, design: .rounded)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if index == 0 { Text("Start →").font(.system(size: 12, weight: .bold, design: .rounded)) }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .foregroundStyle(index == 0 ? Clay.lime : Clay.ink)
+                .background(Capsule().fill(index == 0 ? Clay.ink : .clear))
+                .opacity(index == 0 ? 1 : 0.6)
+            }
         }
-    }
-
-    private var visible: [Int] {
-        let start = min(done, lessons.count - 1)
-        return Array(start..<min(start + 2, lessons.count))
-    }
-
-    private func row(_ index: Int) -> some View {
-        let state = index < done ? 0 : (index == done ? 1 : 2)
-        return HStack(spacing: 8) {
-            Image(systemName: state == 0 ? "checkmark.circle.fill" : (state == 1 ? "play.circle.fill" : "lock.fill"))
-            Text(lessons[index]).font(.system(size: 14, weight: state == 1 ? .bold : .medium, design: .rounded))
-            Spacer(minLength: 0)
-            if state == 1 { Text("Start →").font(.system(size: 12, weight: .bold, design: .rounded)) }
-        }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .foregroundStyle(state == 1 ? Clay.lime : Clay.ink)
-        .background(Capsule().fill(state == 1 ? Clay.ink : .clear))
-        .opacity(state == 2 ? 0.5 : 1)
     }
 }
 

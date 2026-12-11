@@ -55,7 +55,7 @@ To build the distributable app yourself:
 
 | Card | What it does |
 | --- | --- |
-| **Learn** | A Foundations track with progress. Lesson one is hand placement on the home row. |
+| **Learn** | 10 units and 40 lessons: hand placement, home/top/bottom rows, numbers, capitals, punctuation, common words, sentences and speed building. Star ratings, a finger-colored keyboard that shows which finger types the next key, a Spin-to-Learn wheel, and Woolly the lamb. |
 | **Speed test** | Race the clock on a passage; shows your goal and a live typing preview. |
 | **Games** | Placeholder with last played and what's coming (Word Rain, Key Runner, Spear Duel). |
 
@@ -70,6 +70,10 @@ Sources/DirtyType/
   HomeView.swift                 clay home: backdrop, cards, trees, logo mark, card previews
   PixelScene.swift               animated pixel-art onboarding scene
   TypingSession.swift            typing input, feedback, key guide, speed/accuracy results
+  Curriculum.swift               units, lessons, drills and the star-progress store
+  LearnView.swift                Learn hub: stats card, unit tiles, continue card, spin wheel
+  LessonView.swift               lesson player (intro slides, drills, results) and the Woolly mascot
+  KeyboardDiagram.swift          finger-colored QWERTY diagram and clay hands
 scripts/package-app.sh           builds and zips DirtyType.app
 .github/workflows/build.yml      CI: build + upload app (+ release on tags)
 docs/screenshots/                images used in this README
@@ -90,8 +94,7 @@ docs/screenshots/                images used in this README
 
 ## Roadmap
 
-- Real hand-placement lesson behind the Learn card, with finger colors
-- Remaining Foundations lessons (top row, bottom row, numbers and symbols, speed building)
+- Daily streaks and a review mode for weak keys
 - Saved progress and history for baselines and speed tests
 - First game: Word Rain
 - Real app icon
