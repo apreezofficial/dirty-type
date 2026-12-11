@@ -11,7 +11,7 @@ echo "▸ Building universal release binary (arm64 + x86_64)…"
 swift build -c release --arch arm64 --arch x86_64
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DirtyType"
 
-echo "▸ Assembling $APP…"
+echo "▸ Assembling ${APP}…"
 rm -rf dist
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/DirtyType"
@@ -46,4 +46,4 @@ codesign --verify --verbose=1 "$APP"
 echo "▸ Zipping…"
 ditto -c -k --keepParent "$APP" dist/DirtyType-macOS.zip
 
-echo "✓ Done: $APP and dist/DirtyType-macOS.zip"
+echo "✓ Done: ${APP} and dist/DirtyType-macOS.zip"
