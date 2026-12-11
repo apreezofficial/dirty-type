@@ -5,5 +5,5 @@ let package = Package(
     name: "DirtyType",
     platforms: [.macOS(.v14)],
     products: [.executable(name: "DirtyType", targets: ["DirtyType"])],
-    targets: [.executableTarget(name: "DirtyType")]
+    targets: [.executableTarget(name: "DirtyType", resources: [.process("Resources")])]
 )

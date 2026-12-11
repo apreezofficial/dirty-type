@@ -15,6 +15,8 @@ echo "▸ Assembling $APP…"
 rm -rf dist
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/DirtyType"
+cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp Sources/DirtyType/Resources/Logo.png "$APP/Contents/Resources/Logo.png"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -24,6 +26,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Dirty Type</string>
     <key>CFBundleDisplayName</key><string>Dirty Type</string>
     <key>CFBundleExecutable</key><string>DirtyType</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>com.apreezofficial.dirtytype</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>${VERSION}</string>

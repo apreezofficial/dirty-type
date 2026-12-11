@@ -5,6 +5,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        if let icon = AppResources.logo { NSApp.applicationIconImage = icon }
         NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.main.async {
             NSApp.windows.first?.makeKeyAndOrderFront(nil)
@@ -59,7 +60,7 @@ struct RootView: View {
                 PixelScene()
                 VStack(alignment: .leading, spacing: 28) {
                     HStack {
-                        LogoMark(width: 76)
+                        LogoMark(width: 64)
                         Spacer()
                     }
                     .pixelShadow()
@@ -76,7 +77,7 @@ struct RootView: View {
                 Palette.background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 28) {
                     HStack {
-                        LogoMark(width: 76)
+                        LogoMark(width: 64)
                         Spacer()
                         Text("YOUR DAILY MOMENT OF FOCUS").font(.caption.monospaced()).foregroundStyle(.secondary)
                     }
