@@ -51,7 +51,7 @@ struct RootView: View {
             VStack(alignment: .leading, spacing: 28) {
                 HStack {
                     Image(systemName: "keyboard.fill").foregroundStyle(Palette.accent)
-                    Text("dirty type").font(.system(.title2, design: .serif).bold())
+                    Text("dirty type").font(.display(26)).tracking(-0.5)
                     Spacer()
                     if introComplete {
                         Text("YOUR DAILY MOMENT OF FOCUS").font(.caption.monospaced()).foregroundStyle(.secondary)
@@ -80,7 +80,7 @@ struct RootView: View {
             Divider()
             HStack {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Find your flow, \(savedName).").font(.largeTitle.bold())
+                    Text("Find your flow, \(savedName).").font(.display(40)).tracking(-1)
                     Text("Relax your shoulders. Let accuracy lead the way.").foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -116,7 +116,7 @@ struct RootView: View {
     }
 
     private func headline(_ text: String) -> some View {
-        Text(text).font(.system(size: 52, weight: .bold, design: .serif))
+        Text(text).font(.display(64)).tracking(-1.5)
             .multilineTextAlignment(.center).pixelShadow()
     }
 
@@ -132,7 +132,7 @@ struct RootView: View {
                 headline("What’s your name?")
                 TextField("", text: $name)
                     .textFieldStyle(.plain).multilineTextAlignment(.center)
-                    .font(.system(size: 34, weight: .semibold, design: .serif))
+                    .font(.display(40))
                     .frame(maxWidth: 420).padding(.bottom, 8)
                     .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.7)).frame(height: 3) }
                     .focused($nameFocused)

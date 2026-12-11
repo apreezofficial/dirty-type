@@ -49,7 +49,7 @@ struct PixelScene: View {
 
         // Clouds
         let clouds: [(y: Int, speed: Double, scale: Int, offset: Double)] = [
-            (Int(Double(rows) * 0.10), 1.6, 1, 0), (Int(Double(rows) * 0.28), 1.0, 2, 40), (Int(Double(rows) * 0.18), 0.7, 1, 90)
+            (Int(Double(rows) * 0.24), 1.6, 1, 0), (Int(Double(rows) * 0.38), 1.0, 2, 40), (Int(Double(rows) * 0.30), 0.7, 1, 90)
         ]
         let blobs: [(Int, Int, Int)] = [(0, 0, 3), (4, -2, 4), (9, 0, 3), (5, 1, 3), (13, 1, 2)]
         for cloud in clouds {
@@ -133,4 +133,9 @@ struct PixelScene: View {
 extension View {
     /// Hard 1-step shadow that keeps bare text readable over the scene.
     func pixelShadow() -> some View { shadow(color: .black.opacity(0.4), radius: 0, x: 0, y: 3) }
+}
+
+extension Font {
+    /// Title face: Iowan Old Style Black (ships with macOS); falls back to the system serif.
+    static func display(_ size: CGFloat) -> Font { .custom("IowanOldStyle-Black", size: size) }
 }
