@@ -73,11 +73,12 @@ final class RunnerGame: ObservableObject {
             if pending.contains(where: { $0 <= 0 }) {
                 pending.removeAll { $0 <= 0 }
                 jumpClock = 0
+                SoundFX.shared.play(.jump)
             }
         }
         if let clock = jumpClock {
             let next = clock + dt
-            if next >= jumpDuration { jumpClock = nil; jump = 0 } else { jumpClock = next; jump = sin(.pi * next / jumpDuration) }
+            if next >= jumpDuration { jumpClock = nil; jump = 0; SoundFX.shared.play(.land, volume: 0.7) } else { jumpClock = next; jump = sin(.pi * next / jumpDuration) }
         }
 
         // an obstacle that reaches Woolly without being cleared costs a heart
@@ -88,8 +89,8 @@ final class RunnerGame: ObservableObject {
             combo = 0
             bonk = 1
             withAnimation(.easeOut(duration: 0.5)) { bonk = 0 }
-            SoundFX.shared.play(.wrong)
-            if lives <= 0 { phase = .over; SoundFX.shared.play(.levelUp) }
+            SoundFX.shared.play(.ouch)
+            if lives <= 0 { phase = .over; SoundFX.shared.play(.gameOver) }
         }
         obstacles.removeAll { $0.x < -0.12 }
     }
@@ -172,7 +173,7 @@ struct KeyRunnerView: View {
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
-            SoundToggle()
+            AudioControls()
         }
         .padding(.horizontal, 28).padding(.top, 20)
     }
@@ -288,6 +289,7 @@ struct KeyRunnerView: View {
             }
             primary("Run!") { game.start() }
         }
+        .onAppear { Speaker.shared.say("Key Runner! Press the letter above each obstacle to help Woolly jump.") }
     }
 
     private var overCard: some View {

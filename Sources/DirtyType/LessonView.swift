@@ -64,6 +64,7 @@ struct LessonView: View {
     let onOpen: (Lesson) -> Void
     @EnvironmentObject private var progress: LearnProgress
     @EnvironmentObject private var rewards: Rewards
+    @AppStorage("textScale") private var textScale = 1.25
     @State private var stage = 0
     @State private var results: [(accuracy: Int, wpm: Int)] = []
     @State private var drillID = 0
@@ -94,7 +95,13 @@ struct LessonView: View {
             Spacer()
             Text(lesson.title).font(.display(26)).foregroundStyle(.white).softGlow()
             Spacer()
-            SoundToggle()
+            Button { textScale = TextScale.next(textScale); SoundFX.shared.play(.boop) } label: {
+                Text("Aa").font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .frame(height: 40).padding(.horizontal, 12)
+                    .background(Capsule().fill(.white.opacity(0.9))).foregroundStyle(Clay.ink)
+            }
+            .buttonStyle(.plain).help("Text size: \(TextScale.name(textScale)). Click to change.")
+            AudioControls()
             Text(isFinished ? "Done" : "\(stage + 1) / \(totalStages)")
                 .font(.system(size: 14, weight: .bold, design: .monospaced))
                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -152,8 +159,8 @@ struct LessonView: View {
                 .onAppear { progress.record(lesson.id, stars: stars); rewards.practiced(); rewards.evaluate(progress: progress) }
         } else if stage < lesson.slides.count {
             SlideView(slide: lesson.slides[stage], canGoBack: stage > 0,
-                      onBack: { withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { stage -= 1 } },
-                      onNext: { withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { stage += 1 } })
+                      onBack: { SoundFX.shared.play(.back); withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { stage -= 1 } },
+                      onNext: { SoundFX.shared.play(.swish); withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { stage += 1 } })
                 .id(stage)
                 .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
         } else {
@@ -180,18 +187,31 @@ struct SlideView: View {
     let canGoBack: Bool
     let onBack: () -> Void
     let onNext: () -> Void
+    @AppStorage("textScale") private var scale = 1.25
+
+    private var spoken: String {
+        slide.title + ". " + slide.body + (slide.tips.isEmpty ? "" : ". " + slide.tips.map(\.text).joined(separator: ". "))
+    }
 
     var body: some View {
         let fingers = slide.keys.reduce(into: Set<Finger>()) { $0.formUnion(Keymap.fingers(for: $1)) }
-        VStack(alignment: .leading, spacing: 18) {
-            Text(slide.title).font(.display(40)).tracking(-1)
-            Text(slide.body).font(.system(size: 19, design: .rounded)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+        let titleScale = 1 + (scale - 1) * 0.6
+        let buttonScale = 1 + (scale - 1) * 0.5
+        VStack(alignment: .leading, spacing: 12) {
+          ScrollView(showsIndicators: false) {
+           VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(slide.title).font(.display(40 * titleScale)).tracking(-1)
+                Spacer()
+                ReadAloudButton(text: spoken)
+            }
+            Text(slide.body).font(.system(size: 19 * scale, design: .rounded)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
             if !slide.tips.isEmpty {
                 HStack(spacing: 16) {
                     ForEach(Array(slide.tips.enumerated()), id: \.offset) { index, tip in
                         VStack(spacing: 10) {
                             Image(systemName: tip.icon).font(.system(size: 34, weight: .bold))
-                            Text(tip.text).font(.system(size: 16, weight: .bold, design: .rounded)).multilineTextAlignment(.center)
+                            Text(tip.text).font(.system(size: 16 * scale, weight: .bold, design: .rounded)).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 26)
                         .clay([Clay.sky, Clay.lime, Clay.coral][index % 3], radius: 26)
@@ -205,18 +225,19 @@ struct SlideView: View {
             if slide.showHands {
                 HandsView(active: fingers).frame(maxWidth: .infinity)
             }
-            Spacer(minLength: 0)
+           }
+          }
             HStack {
                 if canGoBack {
                     Button(action: onBack) {
-                        Text("Back").font(.system(size: 16, weight: .bold, design: .rounded))
+                        Text("Back").font(.system(size: 16 * buttonScale, weight: .bold, design: .rounded))
                             .padding(.horizontal, 22).padding(.vertical, 12)
                             .background(Clay.ink.opacity(0.1), in: Capsule())
                     }.buttonStyle(ClayPress())
                 }
                 Spacer()
                 Button(action: onNext) {
-                    Text("Next  →").font(.system(size: 17, weight: .bold, design: .rounded))
+                    Text("Next  →").font(.system(size: 17 * buttonScale, weight: .bold, design: .rounded))
                         .padding(.horizontal, 30).padding(.vertical, 13)
                         .background(Clay.ink, in: Capsule()).foregroundStyle(Clay.lime)
                 }
@@ -225,6 +246,8 @@ struct SlideView: View {
             }
         }
         .foregroundStyle(Clay.ink)
+        .onAppear { Speaker.shared.say(spoken) }
+        .onDisappear { Speaker.shared.stop() }
     }
 }
 
@@ -238,6 +261,7 @@ struct DrillView: View {
     @State private var attempts = 0
     @State private var errors = 0
     @State private var done = false
+    @AppStorage("textScale") private var scale = 1.25
     @FocusState private var focused: Bool
 
     private var target: [Character] { Array(prompt) }
@@ -248,7 +272,7 @@ struct DrillView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(attributed)
-                .font(.system(size: 30, weight: .semibold, design: .monospaced)).lineSpacing(10)
+                .font(.system(size: 30 * (1 + (scale - 1) * 0.8), weight: .semibold, design: .monospaced)).lineSpacing(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
             waveform
             hint
@@ -260,6 +284,10 @@ struct DrillView: View {
                     Label("Restart", systemImage: "arrow.counterclockwise").font(.system(size: 14, weight: .bold, design: .rounded))
                         .padding(.horizontal, 16).padding(.vertical, 9).background(Clay.ink.opacity(0.1), in: Capsule())
                 }.buttonStyle(ClayPress()).keyboardShortcut("r", modifiers: .command)
+                Button { SoundFX.shared.play(.bell, volume: 0.6); Speaker.shared.say(spokenHint, force: true) } label: {
+                    Label("Hear hint", systemImage: "speaker.wave.2.fill").font(.system(size: 14, weight: .bold, design: .rounded))
+                        .padding(.horizontal, 16).padding(.vertical, 9).background(Clay.sky.opacity(0.85), in: Capsule())
+                }.buttonStyle(ClayPress())
                 Spacer()
                 Text("Backspace fixes mistakes").font(.system(size: 13, design: .rounded)).opacity(0.55)
             }
@@ -270,7 +298,9 @@ struct DrillView: View {
         .foregroundStyle(Clay.ink)
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
-        .onAppear { focused = true }
+        .onAppear { focused = true; Speaker.shared.say("Let's type! " + spokenHint) }
+        .onChange(of: hasMistake) { _, bad in if bad { Speaker.shared.say("Oops! Press backspace, then try again.") } }
+        .onDisappear { Speaker.shared.stop() }
     }
 
     private var attributed: AttributedString {
@@ -303,14 +333,27 @@ struct DrillView: View {
         .animation(.easeOut(duration: 0.12), value: typed.count)
     }
 
-    private var hint: some View {
-        let text: String
-        if hasMistake { text = "Backspace, then try that key again" }
-        else if let n = next, let info = Keymap.info(n), let finger = Keymap.fingerOf[info.key] {
+    private var hintText: String {
+        if hasMistake { return "Backspace, then try that key again" }
+        if let n = next, let info = Keymap.info(n), let finger = Keymap.fingerOf[info.key] {
             let name = n == " " ? "space" : String(n)
-            text = "Next: \(name)  ·  \(finger.label)\(info.shift ? " + Shift" : "")"
-        } else { text = done ? "Nice!" : "Type the line above" }
-        return Text(text).font(.system(size: 15, weight: .bold, design: .rounded))
+            return "Next: \(name)  ·  \(finger.label)\(info.shift ? " + Shift" : "")"
+        }
+        return done ? "Nice!" : "Type the line above"
+    }
+
+    private var spokenHint: String {
+        if hasMistake { return "Oops! Press backspace, then try that key again." }
+        if let n = next, let info = Keymap.info(n), let finger = Keymap.fingerOf[info.key] {
+            let name = n == " " ? "the space bar" : "the letter \(n)"
+            return "Press \(name) with your \(finger.label)\(info.shift ? " and hold shift" : "")."
+        }
+        return done ? "Nice!" : "Type the line above."
+    }
+
+    private var hint: some View {
+        let text = hintText
+        return Text(text).font(.system(size: 15 * scale, weight: .bold, design: .rounded))
             .foregroundStyle(hasMistake ? Color(red: 0.88, green: 0.22, blue: 0.24) : Clay.ink.opacity(0.7))
     }
 
@@ -326,7 +369,7 @@ struct DrillView: View {
                 attempts += 1
                 if index >= target.count || after[index] != target[index] { errors += 1; slipped = true }
             }
-            SoundFX.shared.play(slipped ? .wrong : (after.count % 2 == 0 ? .key : .keyAlt))
+            SoundFX.shared.play(slipped ? .wrong : (after.last == " " ? .space : (after.count % 2 == 0 ? .key : .keyAlt)))
         }
         guard new == prompt, let started else { return }
         done = true
@@ -349,6 +392,7 @@ struct DrillView: View {
 
 struct ResultView: View {
     let lesson: Lesson
+    @AppStorage("textScale") private var scale = 1.25
     let results: [(accuracy: Int, wpm: Int)]
     let onNext: () -> Void
     let onClose: () -> Void
@@ -377,7 +421,7 @@ struct ResultView: View {
                     stat("\(wpm)", "WPM"); stat("\(accuracy)%", "ACCURACY")
                 }
             }
-            Text(message).font(.system(size: 18, design: .rounded)).opacity(0.75).multilineTextAlignment(.center)
+            Text(message).font(.system(size: 18 * scale, design: .rounded)).opacity(0.75).multilineTextAlignment(.center)
             HStack(spacing: 14) {
                 Button(action: onClose) {
                     Text("Back to Learn").font(.system(size: 16, weight: .bold, design: .rounded))
@@ -395,6 +439,8 @@ struct ResultView: View {
         }
         .foregroundStyle(Clay.ink)
         .frame(maxWidth: .infinity)
+        .onAppear { Speaker.shared.say("Lesson complete! " + message) }
+        .onDisappear { Speaker.shared.stop() }
         .task {
             for i in 1...3 {
                 try? await Task.sleep(for: .seconds(0.35)); shown = i

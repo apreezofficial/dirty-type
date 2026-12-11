@@ -20,6 +20,7 @@ struct ProfileView: View {
     @AppStorage("experience") private var experience = ""
     @AppStorage("dailyMinutes") private var dailyMinutes = 10
     @AppStorage("hardest") private var hardest = ""
+    @AppStorage("textScale") private var textScale = 1.25
     @State private var editingName = false
     @State private var draftName = ""
     @State private var confirm: Confirm?
@@ -161,7 +162,7 @@ struct ProfileView: View {
             }
         }
         .foregroundStyle(Clay.ink)
-        .padding(24).frame(maxWidth: .infinity, minHeight: 250, maxHeight: 250, alignment: .topLeading)
+        .padding(24).frame(maxWidth: .infinity, minHeight: 310, maxHeight: 310, alignment: .topLeading)
         .clay(Clay.lime)
     }
 
@@ -210,7 +211,7 @@ struct ProfileView: View {
                         .font(.system(size: 14, design: .rounded)).opacity(0.8).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         Text("Sounds").font(.system(size: 14, weight: .semibold, design: .rounded))
-                        SoundToggle().colorScheme(.light)
+                        AudioControls()
                     }
                 }
                 .frame(maxWidth: 420, alignment: .leading)
@@ -247,9 +248,10 @@ struct ProfileView: View {
             row("Daily practice", "\(dailyMinutes) minutes", Answers.minutes.map { "\($0) minutes" }) { dailyMinutes = Int($0.prefix(while: \.isNumber)) ?? 10 }
             Divider().opacity(0.4)
             row("Trips me up", hardest.isEmpty ? "Not set" : hardest, Answers.hardest) { hardest = $0 }
+            row("Lesson text size", TextScale.name(textScale), TextScale.names) { textScale = TextScale.value($0) }
         }
         .foregroundStyle(Clay.ink)
-        .padding(24).frame(maxWidth: .infinity, minHeight: 250, maxHeight: 250, alignment: .topLeading)
+        .padding(24).frame(maxWidth: .infinity, minHeight: 310, maxHeight: 310, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(.white.opacity(0.9))
             .shadow(color: .black.opacity(0.08), radius: 12, y: 8))
     }

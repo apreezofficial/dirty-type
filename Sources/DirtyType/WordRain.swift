@@ -71,10 +71,10 @@ final class RainGame: ObservableObject {
             lives -= landed.count
             combo = 0
             typed = ""
-            SoundFX.shared.play(.wrong)
+            SoundFX.shared.play(.ouch)
             splash = 1
             withAnimation(.easeOut(duration: 0.5)) { splash = 0 }
-            if lives <= 0 { phase = .over; SoundFX.shared.play(.levelUp) }
+            if lives <= 0 { phase = .over; SoundFX.shared.play(.gameOver) }
         }
         let now = Date()
         drops.removeAll { if let at = $0.poppedAt { return now.timeIntervalSince(at) > 0.4 } else { return false } }
@@ -129,7 +129,10 @@ struct WordRainView: View {
                 header
                 playfield
             }
-            if game.phase == .ready { overlay(title: "Word Rain", subtitle: "Words are falling! Type each one to pop it before it lands.", button: "Start") }
+            if game.phase == .ready {
+                overlay(title: "Word Rain", subtitle: "Words are falling! Type each one to pop it before it lands.", button: "Start")
+                    .onAppear { Speaker.shared.say("Word Rain! Type each falling word to pop it before it lands.") }
+            }
             if game.phase == .over { gameOver }
         }
         .foregroundStyle(.white)
@@ -166,7 +169,7 @@ struct WordRainView: View {
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
-            SoundToggle()
+            AudioControls()
         }
         .padding(.horizontal, 28).padding(.top, 20)
     }

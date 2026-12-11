@@ -132,7 +132,7 @@ struct TypingSession: View {
                 attempts += 1
                 if index >= target.count || !same(after[index], target[index]) { errors += 1; slipped = true }
             }
-            SoundFX.shared.play(slipped ? .wrong : (after.count % 2 == 0 ? .key : .keyAlt))
+            SoundFX.shared.play(slipped ? .wrong : (after.last == " " ? .space : (after.count % 2 == 0 ? .key : .keyAlt)))
         }
         guard (ignoreCase ? new.lowercased() == prompt.lowercased() : new == prompt), let started else { return }
         let elapsed = max(Date().timeIntervalSince(started), 0.1)

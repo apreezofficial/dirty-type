@@ -30,7 +30,7 @@ struct GamesMenuView: View {
             Spacer()
             Text("Games").font(.display(34)).foregroundStyle(.white).softGlow()
             Spacer()
-            SoundToggle()
+            AudioControls()
         }
         .padding(.horizontal, 28).padding(.top, 20)
     }

@@ -373,7 +373,7 @@ struct HomeView: View {
                         LogoMark(width: 64)
                         Spacer()
                         StreakPill()
-                        SoundToggle()
+                        AudioControls()
                         Button(action: onProfile) {
                             Text("Profile").font(.system(size: 15, weight: .semibold, design: .rounded))
                                 .padding(.horizontal, 18).padding(.vertical, 9)
@@ -467,7 +467,7 @@ struct ClayCard<Art: View, Foot: View>: View {
             .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         }
         .buttonStyle(ClayPress())
-        .onHover { hovered = $0 }
+        .onHover { inside in hovered = inside; if inside { SoundFX.shared.play(.hover) } }
         .offset(y: hovered ? -7 : 0)
         .animation(.spring(response: 0.3, dampingFraction: 0.65), value: hovered)
         .accessibilityLabel("\(title). \(subtitle)")
