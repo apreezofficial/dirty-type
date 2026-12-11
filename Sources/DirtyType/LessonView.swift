@@ -298,8 +298,8 @@ struct DrillView: View {
         .foregroundStyle(Clay.ink)
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
-        .onAppear { focused = true; Speaker.shared.say("Let's type! " + spokenHint) }
-        .onChange(of: hasMistake) { _, bad in if bad { Speaker.shared.say("Oops! Press backspace, then try again.") } }
+        .onAppear { focused = true; Speaker.shared.say("Let's go! " + spokenHint) }
+        .onChange(of: hasMistake) { _, bad in if bad { Speaker.shared.say("Oopsie! Press backspace and try again!") } }
         .onDisappear { Speaker.shared.stop() }
     }
 
@@ -439,7 +439,7 @@ struct ResultView: View {
         }
         .foregroundStyle(Clay.ink)
         .frame(maxWidth: .infinity)
-        .onAppear { Speaker.shared.say("Lesson complete! " + message) }
+        .onAppear { Speaker.shared.say("Woohoo! Lesson complete! " + message) }
         .onDisappear { Speaker.shared.stop() }
         .task {
             for i in 1...3 {

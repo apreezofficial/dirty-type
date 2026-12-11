@@ -311,13 +311,21 @@ final class MusicBox {
 final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     static let shared = Speaker()
     private let synth = AVSpeechSynthesizer()
-    private lazy var voice: AVSpeechSynthesisVoice? = {
-        let english = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "en-US" }
-        return english.first { $0.quality == .premium }
-            ?? english.first { $0.quality == .enhanced }
-            ?? english.first { $0.name == "Samantha" }
-            ?? AVSpeechSynthesisVoice(language: "en-US")
-    }()
+    /// Friendly voices that suit children, in the order they are offered.
+    static let preferred = ["Flo", "Sandy", "Shelley", "Junior", "Superstar", "Kathy", "Samantha"]
+    private static let novelty: Set<String> = ["Junior", "Superstar"]
+
+    private func installed(_ name: String) -> AVSpeechSynthesisVoice? {
+        AVSpeechSynthesisVoice.speechVoices().first { $0.language == "en-US" && ($0.name == name || $0.name.hasPrefix(name + " ")) }
+    }
+
+    /// The preferred voices that are actually installed on this Mac.
+    var available: [String] { Self.preferred.filter { installed($0) != nil } }
+
+    var chosenName: String {
+        let saved = UserDefaults.standard.string(forKey: "voiceName") ?? ""
+        return available.contains(saved) ? saved : (available.first ?? "Samantha")
+    }
 
     var enabled: Bool { UserDefaults.standard.object(forKey: "voiceOn") as? Bool ?? true }
 
@@ -331,9 +339,10 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         guard force || enabled else { return }
         stop()
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = voice
-        utterance.rate = 0.46
-        utterance.pitchMultiplier = 1.12
+        let name = chosenName
+        utterance.voice = installed(name) ?? AVSpeechSynthesisVoice(language: "en-US")
+        utterance.rate = 0.5
+        utterance.pitchMultiplier = Self.novelty.contains(name) ? 1.0 : 1.2
         utterance.volume = 0.95
         MusicBox.shared.duck(true)
         synth.speak(utterance)
