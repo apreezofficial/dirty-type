@@ -42,8 +42,8 @@ struct RootView: View {
     @AppStorage("dailyMinutes") private var dailyMinutes = 10
     @AppStorage("hardest") private var hardest = ""
     @AppStorage("goalWPM") private var goalWPM = 0
-    @AppStorage("lessonsDone") private var lessonsDone = 0
-    @State private var inPractice = false
+    @StateObject private var progress = LearnProgress()
+    @State private var route: Route = .home
     @State private var goalDraft = 40
     @State private var name = ""
     @FocusState private var nameFocused: Bool
@@ -53,6 +53,10 @@ struct RootView: View {
     @State private var baseline: TypingResult?
     @State private var mode = "Flow"
     private let modes = ["Flow", "Home row", "Reach"]
+
+    enum Route { case home, practice, learn, lesson(Lesson) }
+
+    private func go(_ next: Route) { withAnimation(.easeInOut(duration: 0.3)) { route = next } }
 
     var body: some View {
         ZStack {
@@ -67,32 +71,41 @@ struct RootView: View {
                     onboardingStage
                 }
                 .padding(40)
-            } else if !inPractice {
-                HomeView(name: savedName, goalWPM: goalWPM, lessonsDone: lessonsDone,
-                         onLearn: { mode = "Home row"; withAnimation(.easeInOut(duration: 0.3)) { inPractice = true } },
-                         onSpeed: { mode = "Flow"; withAnimation(.easeInOut(duration: 0.3)) { inPractice = true } },
-                         onProfile: { name = savedName; step = 0; keyboardFound = false; introComplete = false })
-                    .transition(.opacity)
             } else {
-                Palette.background.ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 28) {
-                    HStack {
-                        LogoMark(width: 64)
-                        Spacer()
-                        Text("YOUR DAILY MOMENT OF FOCUS").font(.caption.monospaced()).foregroundStyle(.secondary)
+                switch route {
+                case .home:
+                    HomeView(name: savedName, goalWPM: goalWPM,
+                             completed: progress.completed, total: progress.total, upcoming: Array(progress.upcomingTitles.prefix(2)),
+                             onLearn: { go(.learn) },
+                             onSpeed: { mode = "Flow"; go(.practice) },
+                             onProfile: { name = savedName; step = 0; keyboardFound = false; introComplete = false })
+                        .transition(.opacity)
+                case .learn:
+                    LearnView(name: savedName, onBack: { go(.home) }, onOpen: { go(.lesson($0)) })
+                        .transition(.opacity)
+                case .lesson(let lesson):
+                    LessonView(lesson: lesson, onClose: { go(.learn) }, onOpen: { go(.lesson($0)) })
+                        .id(lesson.id)
+                        .transition(.opacity)
+                case .practice:
+                    ZStack {
+                        Palette.background.ignoresSafeArea()
+                        VStack(alignment: .leading, spacing: 28) {
+                            HStack {
+                                LogoMark(width: 64)
+                                Spacer()
+                                Text("YOUR DAILY MOMENT OF FOCUS").font(.caption.monospaced()).foregroundStyle(.secondary)
+                            }
+                            practiceRoom
+                            Spacer(minLength: 0)
+                        }
+                        .padding(40)
                     }
-                    practiceRoom
-                    Spacer(minLength: 0)
-                    HStack {
-                        Text("LESS RUSH. MORE RHYTHM.")
-                        Spacer()
-                        Text("Made for your next small improvement.")
-                    }.font(.caption.monospaced()).foregroundStyle(.secondary)
+                    .transition(.opacity)
                 }
-                .padding(40)
-                .transition(.opacity)
             }
         }
+        .environmentObject(progress)
         .foregroundStyle(.white)
         .tint(Palette.accent)
         .preferredColorScheme(.dark)
@@ -108,13 +121,11 @@ struct RootView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("← Home") { withAnimation(.easeInOut(duration: 0.3)) { inPractice = false } }
+                Button("← Home") { go(.home) }
             }
             Picker("Practice", selection: $mode) { ForEach(modes, id: \.self) { Text($0) } }
                 .pickerStyle(.segmented)
-            TypingSession(prompt: practicePrompt, layout: layout) { _ in
-                if mode == "Home row" && lessonsDone < 1 { lessonsDone = 1 }
-            }.id(mode)
+            TypingSession(prompt: practicePrompt, layout: layout) { _ in }.id(mode)
         }
     }
 
