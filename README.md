@@ -55,7 +55,7 @@ To build the distributable app yourself:
 
 | Card | What it does |
 | --- | --- |
-| **Learn** | 10 units and 40 lessons: hand placement, home/top/bottom rows, numbers, capitals, punctuation, common words, sentences and speed building. Star ratings, a finger-colored keyboard that shows which finger types the next key, a Spin-to-Learn wheel, and Woolly the lamb. |
+| **Learn** | 10 units and 37 lessons: hand placement, home/top/bottom rows, numbers, capitals, punctuation, common words, sentences and speed building. Star ratings, a finger-colored keyboard that shows which finger types the next key, a Spin-to-Learn wheel, and Woolly the lamb. |
 | **Speed test** | Race the clock on a passage; shows your goal and a live typing preview. |
 | **Games** | Placeholder with last played and what's coming (Word Rain, Key Runner, Spear Duel). |
 
