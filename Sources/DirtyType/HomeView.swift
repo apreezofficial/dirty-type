@@ -323,11 +323,17 @@ struct HomeView: View {
                                  color: Clay.lime, action: onLearn) { HandPlacementArt() } foot: { TrackView(done: lessonsDone) }
                         ClayCard(title: "Speed test", subtitle: "Race the clock. Beat your best.",
                                  color: Clay.sky, action: onSpeed) { StopwatchArt() } foot: {
-                            Pill(icon: "target", text: goalWPM > 0 ? "Goal: \(goalWPM) WPM" : "Race the clock")
+                            VStack(alignment: .leading, spacing: 12) {
+                                TypingPreview()
+                                Pill(icon: "target", text: goalWPM > 0 ? "Goal: \(goalWPM) WPM" : "Race the clock")
+                            }
                         }
                         ClayCard(title: "Games", subtitle: "Type to play. Arcade fun is on the way.",
                                  color: Clay.coral, action: { withAnimation(.linear(duration: 0.45)) { wobble += 1 } }) { GamepadArt() } foot: {
-                            Pill(icon: "lock.fill", text: "COMING SOON")
+                            VStack(alignment: .leading, spacing: 12) {
+                                GamesPreview()
+                                Pill(icon: "lock.fill", text: "COMING SOON")
+                            }
                         }
                         .modifier(Shake(animatableData: wobble))
                     }
@@ -494,6 +500,68 @@ struct GamepadArt: View {
             }
             .rotationEffect(.degrees(sin(t * 1.6) * 6))
             .offset(y: sin(t * 2) * 4)
+        }
+    }
+}
+
+// MARK: - Card previews
+
+/// Inset panel used inside cards for previews.
+struct ClayInset<Content: View>: View {
+    let label: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label).font(.system(size: 11, weight: .bold, design: .monospaced)).tracking(1.4).opacity(0.65)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.42)))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.5), lineWidth: 1.5))
+    }
+}
+
+/// Looping "someone is typing" preview for the Speed test card.
+struct TypingPreview: View {
+    private let sentence = "the quick brown fox jumps over the lazy dog"
+    var body: some View {
+        ClayInset(label: "PREVIEW") {
+            TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { timeline in
+                let t = timeline.date.timeIntervalSinceReferenceDate
+                let count = sentence.count
+                let step = Int(t * 9) % (count + 14)
+                let typed = min(step, count)
+                let caretOn = Int(t * 2.5) % 2 == 0 || step < count
+                (Text(String(sentence.prefix(typed))).foregroundColor(Clay.ink)
+                 + Text(caretOn ? "▎" : " ").foregroundColor(Clay.ink)
+                 + Text(String(sentence.dropFirst(typed))).foregroundColor(Clay.ink.opacity(0.32)))
+                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                    .lineSpacing(4)
+                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
+            }
+        }
+    }
+}
+
+/// "Last played" and "up next" for the Games card. No games exist yet, so it is honest about that.
+struct GamesPreview: View {
+    private let upNext: [(String, String)] = [("cloud.rain.fill", "Word Rain"), ("figure.run", "Key Runner"), ("scope", "Spear Duel")]
+    var body: some View {
+        ClayInset(label: "LAST PLAYED") {
+            Text("Nothing yet. Your first game lands here.")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+            HStack(spacing: 6) {
+                ForEach(upNext.prefix(2), id: \.1) { item in
+                    HStack(spacing: 4) {
+                        Image(systemName: item.0).font(.system(size: 10, weight: .bold))
+                        Text(item.1).font(.system(size: 11, weight: .bold, design: .rounded)).lineLimit(1).fixedSize()
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(Clay.ink.opacity(0.12), in: Capsule())
+                }
+                Text("+\(upNext.count - 2) more").font(.system(size: 11, weight: .bold, design: .rounded)).opacity(0.6).fixedSize()
+            }
         }
     }
 }
