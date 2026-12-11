@@ -46,7 +46,7 @@ To build the distributable app yourself:
 **Onboarding** — a pixel-art meadow where two teams throw spears across the field.
 
 1. Asks your first name.
-2. Detects your active keyboard layout automatically.
+2. Quietly picks up your keyboard layout.
 3. Two short typing rounds (case-insensitive) that measure your speed and accuracy.
 4. Why you're here, three quick questions, then a goal picker (Steady, Ambitious, Fast, or fine-tune).
 5. Explicit "you're in" confirmation before the main app appears.
