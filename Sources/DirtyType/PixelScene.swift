@@ -49,7 +49,7 @@ struct PixelScene: View {
 
         // Clouds
         let clouds: [(y: Int, speed: Double, scale: Int, offset: Double)] = [
-            (Int(Double(rows) * 0.24), 1.6, 1, 0), (Int(Double(rows) * 0.38), 1.0, 2, 40), (Int(Double(rows) * 0.30), 0.7, 1, 90)
+            (Int(Double(rows) * 0.21), 1.6, 1, 0), (Int(Double(rows) * 0.29), 1.0, 1, 40), (Int(Double(rows) * 0.24), 0.7, 1, 90)
         ]
         let blobs: [(Int, Int, Int)] = [(0, 0, 3), (4, -2, 4), (9, 0, 3), (5, 1, 3), (13, 1, 2)]
         for cloud in clouds {
@@ -121,6 +121,15 @@ struct PixelScene: View {
             }
         }
 
+        // Spear throwers: two teams across the field
+        let rightX = [0.70, 0.78, 0.87]
+        let leftX = [0.13, 0.21, 0.29]
+        for i in 0..<3 {
+            let depth = [0, 4, 2][i]
+            thrower(&c, id: i, x0: Int(Double(cols) * leftX[i]), gy: meadow + 12 + depth, f: 1, t: t, cols: cols)
+            thrower(&c, id: i + 3, x0: Int(Double(cols) * rightX[i]), gy: meadow + 12 + depth, f: -1, t: t, cols: cols)
+        }
+
         // Fireflies
         for i in 0..<10 {
             let x = Int((rnd(i + 300) * Double(cols) + sin(t * 0.6 + Double(i)) * 4))
@@ -128,6 +137,129 @@ struct PixelScene: View {
             if sin(t * 1.5 + Double(i) * 2) > 0 { rect(&c, x, y, 1, 1, Color(red: 1, green: 0.95, blue: 0.5)) }
         }
     }
+
+    // MARK: Spear throwers
+
+    private static let tunics: [Color] = [
+        Color(red: 0.88, green: 0.25, blue: 0.27), Color(red: 0.22, green: 0.56, blue: 0.90),
+        Color(red: 0.97, green: 0.78, blue: 0.25), Color(red: 0.62, green: 0.36, blue: 0.85),
+        Color(red: 0.20, green: 0.74, blue: 0.55), Color(red: 0.96, green: 0.48, blue: 0.20)]
+    private static let skins: [Color] = [
+        Color(red: 0.96, green: 0.79, blue: 0.64), Color(red: 0.78, green: 0.55, blue: 0.38),
+        Color(red: 0.55, green: 0.36, blue: 0.24), Color(red: 0.99, green: 0.85, blue: 0.72),
+        Color(red: 0.42, green: 0.27, blue: 0.18), Color(red: 0.88, green: 0.67, blue: 0.50)]
+    private static let hairs: [Color] = [
+        Color(red: 0.12, green: 0.10, blue: 0.10), Color(red: 0.36, green: 0.20, blue: 0.10),
+        Color(red: 0.92, green: 0.78, blue: 0.30), Color(red: 0.72, green: 0.20, blue: 0.15),
+        Color(red: 0.12, green: 0.10, blue: 0.10), Color(red: 0.85, green: 0.85, blue: 0.88)]
+
+    private static func plot(_ c: inout GraphicsContext, _ x: Double, _ y: Double, _ color: Color) {
+        rect(&c, Int(x.rounded()), Int(y.rounded()), 1, 1, color)
+    }
+
+    private static func line(_ c: inout GraphicsContext, _ a: (Double, Double), _ b: (Double, Double), _ color: Color) {
+        let n = Int(max(abs(b.0 - a.0), abs(b.1 - a.1)).rounded())
+        guard n > 0 else { plot(&c, a.0, a.1, color); return }
+        for i in 0...n {
+            let k = Double(i) / Double(n)
+            plot(&c, a.0 + (b.0 - a.0) * k, a.1 + (b.1 - a.1) * k, color)
+        }
+    }
+
+    private static func norm(_ v: (Double, Double)) -> (Double, Double) {
+        let l = max((v.0 * v.0 + v.1 * v.1).squareRoot(), 0.0001)
+        return (v.0 / l, v.1 / l)
+    }
+
+    private static func mix(_ a: (Double, Double), _ b: (Double, Double), _ k: Double) -> (Double, Double) {
+        (a.0 + (b.0 - a.0) * k, a.1 + (b.1 - a.1) * k)
+    }
+
+    private static func spear(_ c: inout GraphicsContext, tail: (Double, Double), dir: (Double, Double), length: Int = 13, visible: Int? = nil) {
+        let shaft = Color(red: 0.95, green: 0.82, blue: 0.50)
+        let head = Color(red: 0.93, green: 0.95, blue: 1.0)
+        let tassel = Color(red: 0.95, green: 0.25, blue: 0.25)
+        // Sample at half-pixel steps so diagonal spears stay solid.
+        for half in 0..<((visible ?? length) * 2) {
+            let i = Double(half) / 2
+            let p = (tail.0 + dir.0 * i, tail.1 + dir.1 * i)
+            plot(&c, p.0, p.1, i >= Double(length - 2) ? head : (Int(i) == length - 4 ? tassel : shaft))
+        }
+    }
+
+    private static func thrower(_ c: inout GraphicsContext, id: Int, x0: Int, gy: Int, f: Double, t: Double, cols: Int) {
+        let period = 5.5
+        let cycle = t / period + Double(id) * 0.37
+        let k = Int(floor(cycle))
+        let ph = cycle - floor(cycle)
+        let x = Double(x0), g = Double(gy)
+
+        func landing(_ k: Int) -> (Double, Double) {
+            let d = Double(cols) * 0.30 + rnd(k * 7 + id * 13) * Double(cols) * 0.12
+            return (x + f * d, g)
+        }
+        func stuck(_ e: (Double, Double)) {
+            let dir = norm((f * 0.45, 1))
+            spear(&c, tail: (e.0 - dir.0 * 9, e.1 - dir.1 * 9), dir: dir, length: 13, visible: 9)
+        }
+        if ph < 0.3 { stuck(landing(k - 1)) }
+        if ph >= 0.9 { stuck(landing(k)) }
+
+        let tunic = tunics[id % tunics.count], skin = skins[(id * 5 + 1) % skins.count], hair = hairs[(id * 3) % hairs.count]
+        let ix = x0, iy = gy
+
+        // Legs, boots, torso, head
+        rect(&c, ix - 1, iy - 4, 1, 4, Color(red: 0.16, green: 0.18, blue: 0.30))
+        rect(&c, ix, iy - 4, 1, 4, Color(red: 0.16, green: 0.18, blue: 0.30))
+        rect(&c, ix - 1, iy - 1, 1, 1, Color(red: 0.10, green: 0.10, blue: 0.12))
+        rect(&c, ix, iy - 1, 1, 1, Color(red: 0.10, green: 0.10, blue: 0.12))
+        rect(&c, ix - 2, iy - 9, 4, 5, tunic)
+        rect(&c, ix - 2, iy - 6, 4, 1, Color(red: 0.12, green: 0.12, blue: 0.14)) // belt
+        rect(&c, ix - 1, iy - 12, 3, 3, skin)
+        rect(&c, ix - 1, iy - 13, 3, 1, hair)
+        rect(&c, f > 0 ? ix - 1 : ix + 1, iy - 12, 1, 2, hair) // hair on the back of the head
+        rect(&c, ix + (f > 0 ? 1 : -1) , iy - 11, 1, 1, Color(red: 0.08, green: 0.08, blue: 0.10)) // eye
+
+        // Throwing arm + held spear
+        let idleHand = (x + f * 2, g - 6), idleDir = norm((f * 0.15, -1))
+        let backHand = (x - f * 2, g - 10), backDir = norm((f * 1, -0.5))
+        let frontHand = (x + f * 3, g - 9), frontDir = norm((f * 1, -0.25))
+        let restHand = (x + f * 1, g - 5)
+        var hand = idleHand, dir = idleDir, holding = true
+        if ph < 0.3 { }
+        else if ph < 0.42 {
+            let w = (ph - 0.3) / 0.12; let e = w * w * (3 - 2 * w)
+            hand = mix(idleHand, backHand, e); dir = norm(mix(idleDir, backDir, e))
+        } else if ph < 0.5 {
+            let w = (ph - 0.42) / 0.08
+            hand = mix(backHand, frontHand, w); dir = norm(mix(backDir, frontDir, w))
+        } else {
+            holding = false
+            hand = mix(frontHand, restHand, min(1, (ph - 0.5) / 0.2))
+        }
+        line(&c, (x, g - 8), hand, skin)
+        if holding { spear(&c, tail: (hand.0 - dir.0 * 4, hand.1 - dir.1 * 4), dir: dir) }
+
+        // Flight
+        if ph >= 0.5 && ph < 0.9 {
+            let p = (ph - 0.5) / 0.4
+            let s = frontHand, e = landing(k)
+            let arc = 13.0 + rnd(k * 3 + id) * 4
+            let pos = (s.0 + (e.0 - s.0) * p, s.1 + (e.1 - s.1) * p - arc * 4 * p * (1 - p))
+            let d = norm((e.0 - s.0, (e.1 - s.1) - arc * 4 * (1 - 2 * p)))
+            spear(&c, tail: (pos.0 - d.0 * 6.5, pos.1 - d.1 * 6.5), dir: d)
+        }
+        // Landing dust
+        if ph >= 0.9 {
+            let q = (ph - 0.9) / 0.1, e = landing(k)
+            for j in 0..<6 {
+                let px = e.0 + (rnd(j + k * 5 + id) - 0.5) * 9 * q
+                let py = e.1 - 1 - q * (2 + rnd(j + 40) * 4)
+                plot(&c, px, py, Color(red: 0.90, green: 0.95, blue: 0.75).opacity(1 - q))
+            }
+        }
+    }
+
 }
 
 extension View {
