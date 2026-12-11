@@ -27,6 +27,7 @@ struct ResultStrip: View {
 struct TypingSession: View {
     let prompt: String
     let layout: String
+    var bare = false
     let onComplete: (TypingResult) -> Void
     @State private var input = ""
     @State private var started: Date?
@@ -38,6 +39,26 @@ struct TypingSession: View {
         input.count < prompt.count ? String(Array(prompt)[input.count]).lowercased() : ""
     }
     var body: some View {
+        if bare { bareBody } else { panelBody }
+    }
+    private var bareBody: some View {
+        VStack(alignment: .leading, spacing: 30) {
+            Text(attributedPrompt).font(.system(size: 30, weight: .semibold, design: .monospaced))
+                .lineSpacing(12).frame(maxWidth: .infinity, alignment: .leading)
+                .shadow(color: .black.opacity(0.4), radius: 0, x: 0, y: 3)
+                .accessibilityLabel("Passage: \(prompt)")
+            TextField("start typing…", text: $input)
+                .textFieldStyle(.plain).font(.system(size: 22, design: .monospaced))
+                .padding(.bottom, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.6)).frame(height: 3) }
+                .focused($focused).disabled(result != nil)
+                .onChange(of: input) { old, new in record(old: old, new: new) }
+                .accessibilityLabel("Type the passage exactly")
+        }
+        .frame(maxWidth: 820)
+        .onAppear { focused = true }
+    }
+    private var panelBody: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(attributedPrompt).font(.system(size: 25, weight: .medium, design: .monospaced))
                 .lineSpacing(9).frame(maxWidth: .infinity, alignment: .leading)
@@ -63,8 +84,13 @@ struct TypingSession: View {
         let typed = Array(input)
         for (index, character) in prompt.enumerated() {
             var part = AttributedString(String(character))
-            part.foregroundColor = index < typed.count ? (typed[index] == character ? .white : .red) : .gray
-            if index == typed.count { part.backgroundColor = Palette.accent.opacity(0.3) }
+            if bare {
+                part.foregroundColor = index < typed.count ? (typed[index] == character ? .white : Color(red: 1, green: 0.42, blue: 0.42)) : .white.opacity(0.55)
+                if index == typed.count { part.backgroundColor = .white.opacity(0.3) }
+            } else {
+                part.foregroundColor = index < typed.count ? (typed[index] == character ? .white : .red) : .gray
+                if index == typed.count { part.backgroundColor = Palette.accent.opacity(0.3) }
+            }
             output.append(part)
         }
         return output
