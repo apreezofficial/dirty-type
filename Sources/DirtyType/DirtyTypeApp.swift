@@ -43,6 +43,7 @@ struct RootView: View {
     @AppStorage("hardest") private var hardest = ""
     @AppStorage("goalWPM") private var goalWPM = 0
     @StateObject private var progress = LearnProgress()
+    @StateObject private var rewards = Rewards()
     @State private var route: Route = .home
     @State private var goalDraft = 40
     @State private var name = ""
@@ -54,11 +55,11 @@ struct RootView: View {
     @State private var mode = "Flow"
     private let modes = ["Flow", "Home row", "Reach"]
 
-    enum Route { case home, practice, learn, lesson(Lesson), profile }
+    enum Route { case home, practice, learn, lesson(Lesson), profile, rain }
 
     /// Full wipe: back to the welcome flow with no saved data.
     private func eraseAll() {
-        progress.reset()
+        progress.reset(); rewards.reset()
         savedName = ""; name = ""; goalWPM = 0; purpose = ""; experience = ""; hardest = ""; dailyMinutes = 10
         baseline = nil; step = 0; keyboardFound = false; route = .home
         introComplete = false
@@ -86,6 +87,7 @@ struct RootView: View {
                              completed: progress.completed, total: progress.total, upcoming: Array(progress.upcomingTitles.prefix(2)),
                              onLearn: { go(.learn) },
                              onSpeed: { mode = "Flow"; go(.practice) },
+                             onGames: { go(.rain) },
                              onProfile: { go(.profile) })
                         .transition(.opacity)
                 case .profile:
@@ -97,6 +99,9 @@ struct RootView: View {
                 case .lesson(let lesson):
                     LessonView(lesson: lesson, onClose: { go(.learn) }, onOpen: { go(.lesson($0)) })
                         .id(lesson.id)
+                        .transition(.opacity)
+                case .rain:
+                    WordRainView(onBack: { go(.home) })
                         .transition(.opacity)
                 case .practice:
                     ZStack {
@@ -117,6 +122,13 @@ struct RootView: View {
             }
         }
         .environmentObject(progress)
+        .environmentObject(rewards)
+        .overlay(alignment: .top) {
+            if let sticker = rewards.justEarned {
+                StickerToast(sticker: sticker).padding(.top, 24)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
         .foregroundStyle(.white)
         .tint(Palette.accent)
         .preferredColorScheme(.dark)
@@ -191,7 +203,7 @@ struct RootView: View {
             }
         case 1:
             VStack(spacing: 26) {
-                headline(keyboardFound ? "Found it." : "Hi, \(savedName). Let me look at your keyboard…")
+                headline(keyboardFound ? "Found it!" : "Hi, \(savedName)! Let’s look at your keyboard…")
                 if keyboardFound {
                     Text(layout).font(.system(size: 30, weight: .semibold, design: .monospaced)).pixelShadow()
                         .transition(.scale.combined(with: .opacity))
@@ -216,28 +228,22 @@ struct RootView: View {
             }
         case 3:
             VStack(spacing: 34) {
-                headline("Once more, a little longer.")
+                headline("One more time. You’ve got this!")
                 TypingSession(prompt: "I am finding my rhythm, one word at a time.", layout: layout, bare: true, ignoreCase: true) { result in
                     baseline = result
                     Task { try? await Task.sleep(for: .seconds(0.7)); step = 4 }
                 }
             }
         case 4:
-            question("Why are you here, \(savedName)?",
-                     ["To type faster", "To play games", "To flex my fingers",
-                      "To get ready for work or school", "To learn proper touch typing"]) { purpose = $0; step = 5 }
+            question("Why are you here, \(savedName)?", Answers.purposes) { purpose = $0; step = 5 }
         case 5:
-            question("How do you type today?",
-                     ["Hunt and peck, one finger at a time", "A few fingers, glancing at the keys",
-                      "Most fingers, sometimes looking", "All ten, eyes on the screen"]) { experience = $0; step = 6 }
+            question("How do you type today?", Answers.experiences) { experience = $0; step = 6 }
         case 6:
-            question("How much time can you give it each day?",
-                     ["5 minutes", "10 minutes", "20 minutes", "30 minutes or more"]) { answer in
+            question("How long can you practice each day?",
+                     Answers.minutes.map { "\($0) minutes" }) { answer in
                 dailyMinutes = Int(answer.prefix(while: \.isNumber)) ?? 10; step = 7 }
         case 7:
-            question("What trips you up most?",
-                     ["Accuracy: too many typos", "Speed: I’m just slow",
-                      "Reaching far keys and pinkies", "Numbers and symbols"]) { answer in
+            question("What feels the trickiest?", Answers.hardest) { answer in
                 hardest = answer
                 goalDraft = Self.goalTiers(base: baseline?.wpm ?? 30)[1].wpm
                 step = 8 }
@@ -245,8 +251,8 @@ struct RootView: View {
             let base = baseline?.wpm ?? 0
             let tiers = Self.goalTiers(base: baseline?.wpm ?? 30)
             VStack(spacing: 28) {
-                headline("Pick your target.", size: 52)
-                whisper("You warmed up at \(base) WPM. Choose how far to push.")
+                headline("Pick your speed goal.", size: 52)
+                whisper("You warmed up at \(base) WPM. How fast do you want to get?")
                 HStack(spacing: 22) {
                     ForEach(Array(tiers.enumerated()), id: \.offset) { index, tier in
                         GoalTile(index: index + 1, title: tier.title, note: tier.note, wpm: tier.wpm,
@@ -265,7 +271,7 @@ struct RootView: View {
             }
         default:
             VStack(spacing: 26) {
-                headline("You’re in, \(savedName).")
+                headline("Yay, \(savedName)! You’re in.")
                 if let result = baseline {
                     Text("\(result.wpm) WPM  ·  \(result.accuracy)% accuracy")
                         .font(.system(size: 26, weight: .semibold, design: .monospaced)).pixelShadow()
@@ -284,7 +290,7 @@ struct RootView: View {
     }
 
     private func pill(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button(action: { SoundFX.shared.play(.pop); action() }) {
             Text(title).font(.system(size: 20, weight: .bold, design: .monospaced))
                 .padding(.horizontal, 28).padding(.vertical, 12)
                 .background(.white, in: Capsule()).foregroundStyle(Color(red: 0.08, green: 0.28, blue: 0.16))
@@ -298,7 +304,7 @@ struct RootView: View {
         let steady = min(190, max(base + 5, r5(Double(base) * 1.15)))
         let ambitious = min(195, max(steady + 5, r5(Double(base) * 1.35)))
         let fast = min(200, max(ambitious + 5, r5(Double(base) * 1.7)))
-        return [("Steady", "an easy win", steady), ("Ambitious", "a real push", ambitious), ("Fast", "serious speed", fast)]
+        return [("Cozy", "an easy win", steady), ("Brave", "a big push", ambitious), ("Rocket", "super speedy", fast)]
     }
 
     private func stepper(_ symbol: String, size: CGFloat = 56, action: @escaping () -> Void) -> some View {
@@ -344,7 +350,7 @@ struct ChoiceList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                Button { onPick(option) } label: {
+                Button { SoundFX.shared.play(.pop); onPick(option) } label: {
                     HStack(spacing: 14) {
                         Text(hovered == index ? "▸" : "\(index + 1)")
                             .font(.system(size: 18, weight: .bold, design: .monospaced)).frame(width: 26)
@@ -374,7 +380,7 @@ struct GoalTile: View {
     @State private var hovered = false
     private let ink = Color(red: 0.08, green: 0.28, blue: 0.16)
     var body: some View {
-        Button(action: action) {
+        Button(action: { SoundFX.shared.play(.click); action() }) {
             VStack(spacing: 6) {
                 Text(selected ? "✓ SELECTED" : title.uppercased())
                     .font(.system(size: 14, weight: .bold, design: .monospaced))

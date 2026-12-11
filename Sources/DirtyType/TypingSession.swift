@@ -127,10 +127,12 @@ struct TypingSession: View {
         let before = Array(old), after = Array(new), target = Array(prompt)
         let prefix = zip(before, after).prefix(while: { $0 == $1 }).count
         if after.count > prefix {
+            var slipped = false
             for index in prefix..<after.count {
                 attempts += 1
-                if index >= target.count || !same(after[index], target[index]) { errors += 1 }
+                if index >= target.count || !same(after[index], target[index]) { errors += 1; slipped = true }
             }
+            SoundFX.shared.play(slipped ? .wrong : (after.count % 2 == 0 ? .key : .keyAlt))
         }
         guard (ignoreCase ? new.lowercased() == prompt.lowercased() : new == prompt), let started else { return }
         let elapsed = max(Date().timeIntervalSince(started), 0.1)
