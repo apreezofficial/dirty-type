@@ -104,6 +104,48 @@ struct ClayBackdrop: View {
         return x - floor(x)
     }
 
+
+    // MARK: Trees
+
+    private static func pine(_ c: inout GraphicsContext, x: CGFloat, base: CGFloat, s: CGFloat, sway: CGFloat) {
+        c.fill(Path(ellipseIn: CGRect(x: x - 36 * s, y: base - 7 * s, width: 72 * s, height: 16 * s)), with: .color(.black.opacity(0.18)))
+        c.fill(Path(roundedRect: CGRect(x: x - 6 * s, y: base - 26 * s, width: 12 * s, height: 28 * s), cornerRadius: 5 * s),
+               with: .color(Color(red: 0.52, green: 0.36, blue: 0.24)))
+        let tiers: [Color] = [Color(red: 0.09, green: 0.44, blue: 0.36), Color(red: 0.14, green: 0.54, blue: 0.42), Color(red: 0.21, green: 0.64, blue: 0.49)]
+        for i in 0..<3 {
+            let fi = CGFloat(i)
+            let hw = (36 - fi * 8) * s
+            let yBase = base - (16 + fi * 27) * s
+            let apexY = yBase - 46 * s
+            let apexX = x + sway * (fi + 1) * 1.3 * s
+            var tri = Path()
+            tri.move(to: CGPoint(x: x - hw, y: yBase))
+            tri.addLine(to: CGPoint(x: x + hw, y: yBase))
+            tri.addLine(to: CGPoint(x: apexX, y: apexY))
+            tri.closeSubpath()
+            c.fill(tri, with: .color(tiers[i]))
+            c.stroke(tri, with: .color(tiers[i]), style: StrokeStyle(lineWidth: 12 * s, lineJoin: .round))
+            c.fill(Path(ellipseIn: CGRect(x: x - hw * 0.62, y: yBase - 30 * s, width: hw * 0.32, height: 14 * s)), with: .color(.white.opacity(0.14)))
+        }
+    }
+
+    private static func leafy(_ c: inout GraphicsContext, x: CGFloat, base: CGFloat, s: CGFloat, sway: CGFloat) {
+        c.fill(Path(ellipseIn: CGRect(x: x - 38 * s, y: base - 7 * s, width: 76 * s, height: 16 * s)), with: .color(.black.opacity(0.18)))
+        c.fill(Path(roundedRect: CGRect(x: x - 7 * s, y: base - 44 * s, width: 14 * s, height: 46 * s), cornerRadius: 6 * s),
+               with: .color(Color(red: 0.52, green: 0.36, blue: 0.24)))
+        let ox = sway * 2.5 * s
+        let blobs: [(CGFloat, CGFloat, CGFloat)] = [(0, -78, 27), (-25, -60, 23), (25, -60, 23), (0, -52, 26)]
+        for b in blobs {
+            c.fill(Path(ellipseIn: CGRect(x: x + ox + (b.0 - b.2) * s, y: base + (b.1 - b.2 + 5) * s, width: b.2 * 2 * s, height: b.2 * 2 * s)),
+                   with: .color(Color(red: 0.14, green: 0.46, blue: 0.28)))
+        }
+        for b in blobs {
+            c.fill(Path(ellipseIn: CGRect(x: x + ox + (b.0 - b.2) * s, y: base + (b.1 - b.2) * s, width: b.2 * 2 * s, height: b.2 * 2 * s)),
+                   with: .color(Color(red: 0.27, green: 0.64, blue: 0.34)))
+        }
+        c.fill(Path(ellipseIn: CGRect(x: x + ox - 22 * s, y: base - 96 * s, width: 22 * s, height: 16 * s)), with: .color(Color(red: 0.55, green: 0.82, blue: 0.45).opacity(0.7)))
+    }
+
     private static func paint(_ c: inout GraphicsContext, size: CGSize, t: Double) {
         let w = size.width, h = size.height
         c.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
@@ -141,20 +183,14 @@ struct ClayBackdrop: View {
                                                endPoint: CGPoint(x: 0, y: layer.0 + h * 0.22)))
             // Clay trees sit on the first two hills
             if index < 2 {
-                let xs: [CGFloat] = index == 0 ? [0.76, 0.93] : [0.81, 0.88, 0.98]
+                let xs: [CGFloat] = index == 0 ? [0.72, 0.80, 0.94] : [0.78, 0.87, 0.97]
                 for (n, f) in xs.enumerated() {
                     let x = w * f
-                    let base = hillY(x, base: layer.0, amp: layer.1, phase: layer.2) + 6
-                    let scale: CGFloat = (index == 0 ? 0.8 : 1.1) * (0.85 + CGFloat(rnd(n + index * 9)) * 0.4)
-                    for tier in 0..<3 {
-                        let tw = (58 - CGFloat(tier) * 13) * scale
-                        let th = 30 * scale
-                        let sway = CGFloat(sin(t * 1.1 + Double(n) * 1.3)) * CGFloat(tier + 1) * 0.9 * scale
-                        let rect = CGRect(x: x - tw / 2 + sway, y: base - th * CGFloat(tier + 1) - 2 * CGFloat(tier), width: tw, height: th)
-                        c.fill(Path(roundedRect: rect, cornerRadius: 12 * scale),
-                               with: .linearGradient(Gradient(colors: [Color(red: 0.30, green: 0.68, blue: 0.60), Color(red: 0.09, green: 0.40, blue: 0.38)]),
-                                                     startPoint: CGPoint(x: rect.minX, y: rect.minY), endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
-                    }
+                    let base = hillY(x, base: layer.0, amp: layer.1, phase: layer.2) + 8
+                    let s: CGFloat = (index == 0 ? 0.75 : 1.1) * (0.85 + CGFloat(rnd(n + index * 9)) * 0.35)
+                    let sway = CGFloat(sin(t * 1.1 + Double(n) * 1.3))
+                    if (n + index) % 2 == 0 { pine(&c, x: x, base: base, s: s, sway: sway) }
+                    else { leafy(&c, x: x, base: base, s: s, sway: sway) }
                 }
             }
         }
@@ -165,6 +201,40 @@ struct ClayBackdrop: View {
             c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.6, height: 1.6)),
                    with: .color((light ? Color.white : Color.black).opacity(0.05 + rnd(i + 1) * 0.07)))
         }
+    }
+}
+
+/// App mark: a clay keyboard that has seen some mud.
+struct LogoMark: View {
+    var width: CGFloat = 58
+    var body: some View {
+        let h = width * 0.66
+        let mud = Color(red: 0.42, green: 0.27, blue: 0.16)
+        ZStack {
+            RoundedRectangle(cornerRadius: h * 0.24, style: .continuous).fill(Clay.ink.opacity(0.55)).offset(y: h * 0.08)
+            RoundedRectangle(cornerRadius: h * 0.24, style: .continuous)
+                .fill(LinearGradient(colors: [.white, Color(red: 0.88, green: 0.93, blue: 0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            VStack(spacing: h * 0.07) {
+                ForEach(0..<3, id: \.self) { row in
+                    HStack(spacing: h * 0.07) {
+                        ForEach(0..<(row == 2 ? 4 : 5), id: \.self) { col in
+                            RoundedRectangle(cornerRadius: h * 0.06, style: .continuous)
+                                .fill([Clay.coral, Clay.sun, Clay.sky, Clay.lime, Clay.coral][(row + col) % 5])
+                                .frame(width: row == 2 && col == 1 ? h * 0.30 : h * 0.17, height: h * 0.17)
+                        }
+                    }
+                }
+            }
+            // mud
+            Ellipse().fill(mud.opacity(0.85)).frame(width: h * 0.44, height: h * 0.26).offset(x: -h * 0.32, y: -h * 0.12)
+            Ellipse().fill(mud.opacity(0.8)).frame(width: h * 0.30, height: h * 0.2).offset(x: h * 0.40, y: h * 0.16)
+            Circle().fill(mud.opacity(0.85)).frame(width: h * 0.10).offset(x: h * 0.10, y: -h * 0.30)
+            Capsule().fill(mud.opacity(0.9)).frame(width: h * 0.09, height: h * 0.3).offset(x: -h * 0.18, y: h * 0.40)
+            Circle().fill(mud.opacity(0.9)).frame(width: h * 0.11).offset(x: -h * 0.18, y: h * 0.58)
+        }
+        .frame(width: width, height: h)
+        .shadow(color: .black.opacity(0.22), radius: 6, x: 0, y: 8)
+        .accessibilityLabel("Dirty Type")
     }
 }
 
@@ -225,8 +295,7 @@ struct HomeView: View {
                 sheet.frame(height: sheetHeight)
                 VStack {
                     HStack {
-                        Image(systemName: "keyboard.fill").foregroundStyle(Clay.lime)
-                        Text("dirty type").font(.display(26)).tracking(-0.5)
+                        LogoMark(width: 76)
                         Spacer()
                         Button(action: onProfile) {
                             Text("Profile").font(.system(size: 15, weight: .semibold, design: .rounded))

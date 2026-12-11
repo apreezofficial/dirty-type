@@ -59,8 +59,7 @@ struct RootView: View {
                 PixelScene()
                 VStack(alignment: .leading, spacing: 28) {
                     HStack {
-                        Image(systemName: "keyboard.fill").foregroundStyle(Palette.accent)
-                        Text("dirty type").font(.display(26)).tracking(-0.5)
+                        LogoMark(width: 76)
                         Spacer()
                     }
                     .pixelShadow()
@@ -77,8 +76,7 @@ struct RootView: View {
                 Palette.background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 28) {
                     HStack {
-                        Image(systemName: "keyboard.fill").foregroundStyle(Palette.accent)
-                        Text("dirty type").font(.display(26)).tracking(-0.5)
+                        LogoMark(width: 76)
                         Spacer()
                         Text("YOUR DAILY MOMENT OF FOCUS").font(.caption.monospaced()).foregroundStyle(.secondary)
                     }
