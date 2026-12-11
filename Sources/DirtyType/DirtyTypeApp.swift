@@ -91,7 +91,7 @@ struct RootView: View {
         case 6: line = "How long can you practice each day?"
         case 7: line = "What feels the trickiest?"
         case 8: line = "Pick your speed goal."
-        default: line = "Yay, \(savedName)! You're in."
+        default: line = "Yay, \(savedName)! You're in! Let's have fun!"
         }
         Speaker.shared.say(line)
     }

@@ -21,6 +21,7 @@ struct ProfileView: View {
     @AppStorage("dailyMinutes") private var dailyMinutes = 10
     @AppStorage("hardest") private var hardest = ""
     @AppStorage("textScale") private var textScale = 1.25
+    @AppStorage("voiceName") private var voiceName = ""
     @State private var editingName = false
     @State private var draftName = ""
     @State private var confirm: Confirm?
@@ -162,7 +163,7 @@ struct ProfileView: View {
             }
         }
         .foregroundStyle(Clay.ink)
-        .padding(24).frame(maxWidth: .infinity, minHeight: 310, maxHeight: 310, alignment: .topLeading)
+        .padding(24).frame(maxWidth: .infinity, minHeight: 360, maxHeight: 360, alignment: .topLeading)
         .clay(Clay.lime)
     }
 
@@ -249,9 +250,13 @@ struct ProfileView: View {
             Divider().opacity(0.4)
             row("Trips me up", hardest.isEmpty ? "Not set" : hardest, Answers.hardest) { hardest = $0 }
             row("Lesson text size", TextScale.name(textScale), TextScale.names) { textScale = TextScale.value($0) }
+            row("Narrator voice", Speaker.shared.chosenName, Speaker.shared.available) {
+                voiceName = $0
+                Speaker.shared.say("Hi! I'm \($0). Let's learn to type together!", force: true)
+            }
         }
         .foregroundStyle(Clay.ink)
-        .padding(24).frame(maxWidth: .infinity, minHeight: 310, maxHeight: 310, alignment: .topLeading)
+        .padding(24).frame(maxWidth: .infinity, minHeight: 360, maxHeight: 360, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(.white.opacity(0.9))
             .shadow(color: .black.opacity(0.08), radius: 12, y: 8))
     }
