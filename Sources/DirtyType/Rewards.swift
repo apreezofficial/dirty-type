@@ -17,6 +17,11 @@ final class Rewards: ObservableObject {
     @Published private(set) var rainBest: Int
     @Published private(set) var rainLast: Int
     @Published private(set) var rainPlays: Int
+    @Published private(set) var runnerBest: Int
+    @Published private(set) var runnerLast: Int
+    @Published private(set) var runnerPlays: Int
+    @Published private(set) var lastGame: String
+    @Published private(set) var lastScore: Int
     /// The sticker that was just earned; the toast shows it, then clears it.
     @Published var justEarned: Sticker?
 
@@ -34,6 +39,8 @@ final class Rewards: ObservableObject {
         Sticker(id: "week-warrior", title: "Week Warrior", symbol: "bolt.fill", color: Clay.sun, hint: "Practice 7 days in a row"),
         Sticker(id: "rain-maker", title: "Rain Maker", symbol: "cloud.rain.fill", color: Clay.sky, hint: "Play Word Rain"),
         Sticker(id: "rain-master", title: "Storm Chaser", symbol: "trophy.fill", color: Clay.mint, hint: "Score 150 in Word Rain"),
+        Sticker(id: "runner", title: "Speedy Lamb", symbol: "figure.run", color: Clay.lime, hint: "Play Key Runner"),
+        Sticker(id: "runner-master", title: "Hurdle Hero", symbol: "medal.fill", color: Clay.sun, hint: "Score 250 in Key Runner"),
         Sticker(id: "graduate", title: "Typing Champ", symbol: "graduationcap.fill", color: Clay.pink, hint: "Finish every lesson"),
     ]
 
@@ -48,6 +55,11 @@ final class Rewards: ObservableObject {
         rainBest = d.integer(forKey: "rainBest")
         rainLast = d.integer(forKey: "rainLast")
         rainPlays = d.integer(forKey: "rainPlays")
+        runnerBest = d.integer(forKey: "runnerBest")
+        runnerLast = d.integer(forKey: "runnerLast")
+        runnerPlays = d.integer(forKey: "runnerPlays")
+        lastGame = d.string(forKey: "lastGame") ?? ""
+        lastScore = d.integer(forKey: "lastScore")
     }
 
     private static func key(_ date: Date) -> String {
@@ -82,7 +94,25 @@ final class Rewards: ObservableObject {
         defaults.set(rainLast, forKey: "rainLast")
         defaults.set(rainPlays, forKey: "rainPlays")
         defaults.set(rainBest, forKey: "rainBest")
+        remember(game: "Word Rain", score: score)
         practiced()
+    }
+
+    func finishedRunner(score: Int) {
+        runnerLast = score
+        runnerPlays += 1
+        runnerBest = max(runnerBest, score)
+        defaults.set(runnerLast, forKey: "runnerLast")
+        defaults.set(runnerPlays, forKey: "runnerPlays")
+        defaults.set(runnerBest, forKey: "runnerBest")
+        remember(game: "Key Runner", score: score)
+        practiced()
+    }
+
+    private func remember(game: String, score: Int) {
+        lastGame = game; lastScore = score
+        defaults.set(game, forKey: "lastGame")
+        defaults.set(score, forKey: "lastScore")
     }
 
     /// Unlock any sticker whose condition is now true. Plays a sound and shows a toast for the first new one.
@@ -98,6 +128,8 @@ final class Rewards: ObservableObject {
         if bestStreak >= 7 { earned.append("week-warrior") }
         if rainPlays >= 1 { earned.append("rain-maker") }
         if rainBest >= 150 { earned.append("rain-master") }
+        if runnerPlays >= 1 { earned.append("runner") }
+        if runnerBest >= 250 { earned.append("runner-master") }
         if progress.completed == progress.total && progress.total > 0 { earned.append("graduate") }
 
         let fresh = earned.filter { !owned.contains($0) }
@@ -116,7 +148,9 @@ final class Rewards: ObservableObject {
 
     func reset() {
         streak = 0; bestStreak = 0; owned = []; rainBest = 0; rainLast = 0; rainPlays = 0; lastDay = ""
-        for key in ["streakLast", "streakCount", "bestStreak", "stickers", "rainBest", "rainLast", "rainPlays"] {
+        runnerBest = 0; runnerLast = 0; runnerPlays = 0; lastGame = ""; lastScore = 0
+        for key in ["streakLast", "streakCount", "bestStreak", "stickers", "rainBest", "rainLast", "rainPlays",
+                    "runnerBest", "runnerLast", "runnerPlays", "lastGame", "lastScore"] {
             defaults.removeObject(forKey: key)
         }
     }

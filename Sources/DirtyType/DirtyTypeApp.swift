@@ -55,7 +55,7 @@ struct RootView: View {
     @State private var mode = "Flow"
     private let modes = ["Flow", "Home row", "Reach"]
 
-    enum Route { case home, practice, learn, lesson(Lesson), profile, rain }
+    enum Route { case home, practice, learn, lesson(Lesson), profile, games, rain, runner }
 
     /// Full wipe: back to the welcome flow with no saved data.
     private func eraseAll() {
@@ -87,7 +87,7 @@ struct RootView: View {
                              completed: progress.completed, total: progress.total, upcoming: Array(progress.upcomingTitles.prefix(2)),
                              onLearn: { go(.learn) },
                              onSpeed: { mode = "Flow"; go(.practice) },
-                             onGames: { go(.rain) },
+                             onGames: { go(.games) },
                              onProfile: { go(.profile) })
                         .transition(.opacity)
                 case .profile:
@@ -100,8 +100,14 @@ struct RootView: View {
                     LessonView(lesson: lesson, onClose: { go(.learn) }, onOpen: { go(.lesson($0)) })
                         .id(lesson.id)
                         .transition(.opacity)
+                case .games:
+                    GamesMenuView(onBack: { go(.home) }, onRain: { go(.rain) }, onRunner: { go(.runner) })
+                        .transition(.opacity)
                 case .rain:
-                    WordRainView(onBack: { go(.home) })
+                    WordRainView(onBack: { go(.games) })
+                        .transition(.opacity)
+                case .runner:
+                    KeyRunnerView(onBack: { go(.games) })
                         .transition(.opacity)
                 case .practice:
                     ZStack {
