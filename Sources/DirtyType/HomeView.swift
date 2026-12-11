@@ -281,6 +281,7 @@ struct ClayBackdrop: View {
     }
 }
 
+@MainActor
 enum AppResources {
     /// Packaged app: Contents/Resources/Logo.png. Development (`swift run`): the SwiftPM resource bundle.
     static let logo: NSImage? = {
