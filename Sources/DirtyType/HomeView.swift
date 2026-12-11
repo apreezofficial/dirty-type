@@ -1,0 +1,420 @@
+import SwiftUI
+import AppKit
+
+// MARK: - Clay palette & helpers
+
+enum Clay {
+    static let ink = Color(red: 0.06, green: 0.20, blue: 0.14)
+    static let lime = Color(red: 0.78, green: 0.88, blue: 0.20)
+    static let sky = Color(red: 0.42, green: 0.76, blue: 0.95)
+    static let coral = Color(red: 1.00, green: 0.56, blue: 0.45)
+    static let sun = Color(red: 1.00, green: 0.80, blue: 0.25)
+    static let cream = Color(red: 0.96, green: 0.955, blue: 0.94)
+}
+
+extension Color {
+    /// Positive values mix toward white, negative toward black.
+    func tinted(_ amount: Double) -> Color {
+        let base = NSColor(self).usingColorSpace(.sRGB) ?? .gray
+        let target: NSColor = amount >= 0 ? .white : .black
+        return Color(nsColor: base.blended(withFraction: CGFloat(abs(amount)), of: target) ?? base)
+    }
+}
+
+extension View {
+    /// Soft, thick-edged clay surface. Shadows live on the background only, so text never ghosts.
+    func clay(_ color: Color, radius: CGFloat = 30) -> some View {
+        background {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(LinearGradient(colors: [color.tinted(0.28), color], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .stroke(LinearGradient(colors: [.white.opacity(0.6), .clear], startPoint: .topLeading, endPoint: .center), lineWidth: 2.5)
+                )
+                .shadow(color: color.tinted(-0.45), radius: 0, x: 0, y: 7)
+                .shadow(color: .black.opacity(0.16), radius: 16, x: 0, y: 14)
+        }
+    }
+
+    func softGlow() -> some View {
+        shadow(color: Color(red: 0.02, green: 0.22, blue: 0.14).opacity(0.45), radius: 10, x: 0, y: 4)
+    }
+}
+
+struct ClayPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.975 : 1)
+            .offset(y: configuration.isPressed ? 4 : 0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+struct Shake: GeometryEffect {
+    var animatableData: CGFloat
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 9 * sin(animatableData * .pi * 4), y: 0))
+    }
+}
+
+// MARK: - Backdrop
+
+struct ClayBackdrop: View {
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Canvas { context, size in Self.paint(&context, size: size) }
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                    props(in: geo.size, t: timeline.date.timeIntervalSinceReferenceDate)
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    private func props(in size: CGSize, t: Double) -> some View {
+        let keys: [(String, Color, Double, Double)] = [
+            ("T", Clay.coral, 0.30, 0.15), ("Y", Clay.lime, 0.42, 0.10),
+            ("P", Clay.sky, 0.54, 0.16), ("E", Clay.sun, 0.66, 0.11)]
+        let balls: [(Color, CGFloat, Double, Double)] = [
+            (Clay.coral, 34, 0.80, 0.33), (Clay.sky, 26, 0.84, 0.355), (Clay.sun, 30, 0.89, 0.325)]
+        return ZStack {
+            ForEach(Array(keys.enumerated()), id: \.offset) { index, key in
+                ClayKey(letter: key.0, color: key.1, size: 62)
+                    .rotationEffect(.degrees(sin(t * 0.9 + Double(index)) * 5))
+                    .position(x: size.width * key.2, y: size.height * key.3 + sin(t * 1.2 + Double(index) * 1.4) * 7)
+            }
+            ForEach(Array(balls.enumerated()), id: \.offset) { index, ball in
+                ClayBall(color: ball.0, size: ball.1)
+                    .position(x: size.width * ball.2, y: size.height * ball.3 + sin(t * 1.5 + Double(index) * 2) * 5)
+            }
+        }
+    }
+
+    private static func rnd(_ i: Int) -> Double {
+        let x = sin(Double(i) * 12.9898) * 43758.5453
+        return x - floor(x)
+    }
+
+    private static func paint(_ c: inout GraphicsContext, size: CGSize) {
+        let w = size.width, h = size.height
+        c.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+            Gradient(colors: [Color(red: 0.40, green: 0.76, blue: 0.90), Color(red: 0.80, green: 0.94, blue: 0.97)]),
+            startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.34)))
+
+        // Soft clouds
+        c.drawLayer { layer in
+            layer.addFilter(.blur(radius: 22))
+            for (x, y, rw) in [(0.12, 0.12, 0.20), (0.50, 0.06, 0.26), (0.86, 0.15, 0.18)] {
+                layer.fill(Path(ellipseIn: CGRect(x: w * x - w * rw / 2, y: h * y, width: w * rw, height: h * 0.07)),
+                           with: .color(.white.opacity(0.7)))
+            }
+        }
+
+        func hillY(_ x: CGFloat, base: CGFloat, amp: CGFloat, phase: CGFloat) -> CGFloat {
+            base + sin(x * 0.0042 + phase) * amp + sin(x * 0.0097 + phase * 1.7) * amp * 0.35
+        }
+        let layers: [(CGFloat, CGFloat, CGFloat, [Color])] = [
+            (h * 0.27, h * 0.045, 0.5, [Color(red: 0.55, green: 0.80, blue: 0.44), Color(red: 0.22, green: 0.60, blue: 0.38)]),
+            (h * 0.35, h * 0.055, 2.4, [Color(red: 0.40, green: 0.72, blue: 0.42), Color(red: 0.08, green: 0.47, blue: 0.31)]),
+            (h * 0.45, h * 0.045, 4.1, [Color(red: 0.17, green: 0.59, blue: 0.37), Color(red: 0.04, green: 0.34, blue: 0.23)])]
+        for (index, layer) in layers.enumerated() {
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: h))
+            for x in stride(from: CGFloat(0), through: w, by: 4) {
+                path.addLine(to: CGPoint(x: x, y: hillY(x, base: layer.0, amp: layer.1, phase: layer.2)))
+            }
+            path.addLine(to: CGPoint(x: w, y: h))
+            path.closeSubpath()
+            c.fill(path, with: .linearGradient(Gradient(colors: layer.3),
+                                               startPoint: CGPoint(x: 0, y: layer.0 - layer.1),
+                                               endPoint: CGPoint(x: 0, y: layer.0 + h * 0.3)))
+            // Clay trees sit on the first two hills
+            if index < 2 {
+                let xs: [CGFloat] = index == 0 ? [0.50, 0.57, 0.74, 0.94] : [0.64, 0.82, 0.90, 0.98]
+                for (n, f) in xs.enumerated() {
+                    let x = w * f
+                    let base = hillY(x, base: layer.0, amp: layer.1, phase: layer.2) + 6
+                    let scale: CGFloat = (index == 0 ? 0.8 : 1.1) * (0.85 + CGFloat(rnd(n + index * 9)) * 0.4)
+                    for tier in 0..<3 {
+                        let tw = (58 - CGFloat(tier) * 13) * scale
+                        let th = 30 * scale
+                        let rect = CGRect(x: x - tw / 2, y: base - th * CGFloat(tier + 1) - 2 * CGFloat(tier), width: tw, height: th)
+                        c.fill(Path(roundedRect: rect, cornerRadius: 12 * scale),
+                               with: .linearGradient(Gradient(colors: [Color(red: 0.30, green: 0.68, blue: 0.60), Color(red: 0.09, green: 0.40, blue: 0.38)]),
+                                                     startPoint: CGPoint(x: rect.minX, y: rect.minY), endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
+                    }
+                }
+            }
+        }
+        // Clay grain
+        for i in 0..<2200 {
+            let x = rnd(i) * w, y = h * 0.25 + rnd(i + 5000) * h * 0.75
+            let light = rnd(i + 9000) > 0.5
+            c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.6, height: 1.6)),
+                   with: .color((light ? Color.white : Color.black).opacity(0.05 + rnd(i + 1) * 0.07)))
+        }
+    }
+}
+
+struct ClayKey: View {
+    let letter: String
+    let color: Color
+    var size: CGFloat = 56
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .fill(color.tinted(-0.35)).offset(y: size * 0.12)
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .fill(LinearGradient(colors: [color.tinted(0.3), color], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                    .stroke(LinearGradient(colors: [.white.opacity(0.7), .clear], startPoint: .topLeading, endPoint: .center), lineWidth: 2))
+            Text(letter).font(.display(size * 0.46)).foregroundStyle(Clay.ink)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 10)
+    }
+}
+
+struct ClayBall: View {
+    let color: Color
+    let size: CGFloat
+    var body: some View {
+        Circle()
+            .fill(RadialGradient(colors: [color.tinted(0.45), color, color.tinted(-0.25)],
+                                 center: .init(x: 0.3, y: 0.28), startRadius: 1, endRadius: size * 0.9))
+            .frame(width: size, height: size)
+            .shadow(color: .black.opacity(0.2), radius: 6, x: 0, y: 8)
+    }
+}
+
+// MARK: - Home
+
+struct HomeView: View {
+    let name: String
+    let goalWPM: Int
+    let lessonsDone: Int
+    let onLearn: () -> Void
+    let onSpeed: () -> Void
+    let onProfile: () -> Void
+    @State private var wobble: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            let sheetHeight = max(470, geo.size.height * 0.6)
+            ZStack(alignment: .bottom) {
+                ClayBackdrop()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Hello, \(name).").font(.display(60)).tracking(-1.5)
+                    Text("What do you want to do today?").font(.custom("IowanOldStyle-Roman", size: 28))
+                }
+                .foregroundStyle(.white).softGlow()
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 64)
+                .padding(.bottom, sheetHeight + 26)
+                sheet.frame(height: sheetHeight)
+                VStack {
+                    HStack {
+                        Image(systemName: "keyboard.fill").foregroundStyle(Clay.lime)
+                        Text("dirty type").font(.display(26)).tracking(-0.5)
+                        Spacer()
+                        Button(action: onProfile) {
+                            Text("Profile").font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .padding(.horizontal, 18).padding(.vertical, 9)
+                                .background(.white.opacity(0.9), in: Capsule()).foregroundStyle(Clay.ink)
+                        }.buttonStyle(ClayPress())
+                    }
+                    .foregroundStyle(.white).softGlow().padding(.horizontal, 36).padding(.top, 20)
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    private var sheet: some View {
+        UnevenRoundedRectangle(topLeadingRadius: 46, topTrailingRadius: 46)
+            .fill(Clay.cream)
+            .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: -6)
+            .overlay(alignment: .top) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("TODAY").font(.system(size: 13, weight: .bold, design: .monospaced)).tracking(2.5)
+                        .foregroundStyle(Clay.ink.opacity(0.7))
+                    HStack(spacing: 24) {
+                        ClayCard(title: "Learn", subtitle: "Guided lessons, one finger at a time.",
+                                 color: Clay.lime, action: onLearn) { HandPlacementArt() } foot: { TrackView(done: lessonsDone) }
+                        ClayCard(title: "Speed test", subtitle: "Race the clock. Beat your best.",
+                                 color: Clay.sky, action: onSpeed) { StopwatchArt() } foot: {
+                            Pill(icon: "target", text: goalWPM > 0 ? "Goal: \(goalWPM) WPM" : "Race the clock")
+                        }
+                        ClayCard(title: "Games", subtitle: "Type to play. Arcade fun is on the way.",
+                                 color: Clay.coral, action: { withAnimation(.linear(duration: 0.45)) { wobble += 1 } }) { GamepadArt() } foot: {
+                            Pill(icon: "lock.fill", text: "COMING SOON")
+                        }
+                        .modifier(Shake(animatableData: wobble))
+                    }
+                }
+                .padding(.horizontal, 36).padding(.top, 28).padding(.bottom, 30)
+            }
+            .padding(.horizontal, 28)
+    }
+}
+
+struct Pill: View {
+    let icon: String
+    let text: String
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+            Text(text).font(.system(size: 13, weight: .bold, design: .monospaced))
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(Clay.ink.opacity(0.13), in: Capsule())
+    }
+}
+
+struct ClayCard<Art: View, Foot: View>: View {
+    let title: String
+    let subtitle: String
+    let color: Color
+    let action: () -> Void
+    let art: Art
+    let foot: Foot
+    @State private var hovered = false
+
+    init(title: String, subtitle: String, color: Color, action: @escaping () -> Void,
+         @ViewBuilder art: () -> Art, @ViewBuilder foot: () -> Foot) {
+        self.title = title; self.subtitle = subtitle; self.color = color; self.action = action
+        self.art = art(); self.foot = foot()
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 12) {
+                art.frame(maxWidth: .infinity).frame(height: 92)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.display(34)).tracking(-0.5)
+                    Text(subtitle).font(.system(size: 15, design: .rounded)).opacity(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                foot
+            }
+            .foregroundStyle(Clay.ink)
+            .padding(22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .clay(color)
+            .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        }
+        .buttonStyle(ClayPress())
+        .onHover { hovered = $0 }
+        .offset(y: hovered ? -7 : 0)
+        .animation(.spring(response: 0.3, dampingFraction: 0.65), value: hovered)
+        .accessibilityLabel("\(title). \(subtitle)")
+    }
+}
+
+// MARK: - Learn track
+
+struct TrackView: View {
+    let done: Int
+    private let lessons = ["Hand placement", "Top row reach", "Bottom row reach", "Numbers & symbols", "Speed building"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("FOUNDATIONS TRACK").font(.system(size: 11, weight: .bold, design: .monospaced)).tracking(1.2)
+                Spacer()
+                Text("\(min(done, lessons.count)) / \(lessons.count)").font(.system(size: 12, weight: .bold, design: .monospaced))
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Clay.ink.opacity(0.18))
+                    if done > 0 {
+                        Capsule().fill(Clay.ink).frame(width: geo.size.width * CGFloat(min(done, lessons.count)) / CGFloat(lessons.count))
+                    }
+                }
+            }.frame(height: 9)
+            ForEach(visible, id: \.self) { index in row(index) }
+        }
+    }
+
+    private var visible: [Int] {
+        let start = min(done, lessons.count - 1)
+        return Array(start..<min(start + 2, lessons.count))
+    }
+
+    private func row(_ index: Int) -> some View {
+        let state = index < done ? 0 : (index == done ? 1 : 2)
+        return HStack(spacing: 8) {
+            Image(systemName: state == 0 ? "checkmark.circle.fill" : (state == 1 ? "play.circle.fill" : "lock.fill"))
+            Text(lessons[index]).font(.system(size: 14, weight: state == 1 ? .bold : .medium, design: .rounded))
+            Spacer(minLength: 0)
+            if state == 1 { Text("Start →").font(.system(size: 12, weight: .bold, design: .rounded)) }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .foregroundStyle(state == 1 ? Clay.lime : Clay.ink)
+        .background(Capsule().fill(state == 1 ? Clay.ink : .clear))
+        .opacity(state == 2 ? 0.5 : 1)
+    }
+}
+
+// MARK: - Card art
+
+struct HandPlacementArt: View {
+    private let keys: [(String, Color)] = [
+        ("A", Clay.coral), ("S", Color(red: 1, green: 0.68, blue: 0.30)), ("D", Clay.sun), ("F", Clay.sky),
+        ("J", Clay.sky), ("K", Clay.sun), ("L", Color(red: 1, green: 0.68, blue: 0.30)), (";", Clay.coral)]
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(Array(keys.enumerated()), id: \.offset) { index, key in
+                ClayKey(letter: key.0, color: key.1, size: 30)
+                    .padding(.leading, index == 4 ? 12 : 0)
+            }
+        }
+    }
+}
+
+struct StopwatchArt: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            ZStack {
+                Capsule().fill(Clay.ink.opacity(0.45)).frame(width: 18, height: 12).offset(y: -58)
+                Circle().fill(LinearGradient(colors: [.white, Color(red: 0.86, green: 0.93, blue: 0.97)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 98, height: 98)
+                    .overlay(Circle().stroke(Clay.sun, lineWidth: 9))
+                    .shadow(color: Clay.sun.tinted(-0.4), radius: 0, x: 0, y: 6)
+                    .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 10)
+                ForEach(0..<12, id: \.self) { tick in
+                    Capsule().fill(Clay.ink.opacity(0.5)).frame(width: 3, height: tick % 3 == 0 ? 10 : 6)
+                        .offset(y: -32).rotationEffect(.degrees(Double(tick) * 30))
+                }
+                Capsule().fill(Clay.coral).frame(width: 5, height: 34).offset(y: -17)
+                    .rotationEffect(.degrees(t * 120))
+                Circle().fill(Clay.ink).frame(width: 10, height: 10)
+            }
+        }
+    }
+}
+
+struct GamepadArt: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            ZStack {
+                RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Clay.ink.opacity(0.35)).frame(width: 138, height: 76).offset(y: 7)
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .fill(LinearGradient(colors: [.white, Color(red: 0.97, green: 0.86, blue: 0.80)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 138, height: 76)
+                ZStack {
+                    Capsule().fill(Clay.ink).frame(width: 32, height: 11)
+                    Capsule().fill(Clay.ink).frame(width: 11, height: 32)
+                }.offset(x: -38)
+                ClayBall(color: Clay.lime, size: 20).offset(x: 34, y: -9)
+                ClayBall(color: Clay.sky, size: 20).offset(x: 52, y: 8)
+            }
+            .rotationEffect(.degrees(sin(t * 1.6) * 6))
+            .offset(y: sin(t * 2) * 4)
+        }
+    }
+}
