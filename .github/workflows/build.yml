@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [staging, main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build macOS app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build and package DirtyType.app
+        run: ./scripts/package-app.sh
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: DirtyType-macOS
+          path: dist/DirtyType-macOS.zip
+          if-no-files-found: error
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/DirtyType-macOS.zip \
+            --title "Dirty Type ${{ github.ref_name }}" \
+            --generate-notes

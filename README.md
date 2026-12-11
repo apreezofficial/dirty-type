@@ -1,28 +1,101 @@
 # Dirty Type
 
-Native SwiftUI app. Initial development targets macOS 14 or later.
+A native macOS typing app built with Swift and SwiftUI. It starts with a short, personal onboarding, then drops you into a clay-style home where you can learn, test your speed, and (soon) play.
 
-## Run
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Dirty Type home screen" width="860">
+</p>
 
-Open Package.swift in Xcode, select DirtyType, and Run; or use `swift run`.
+<p align="center">
+  <img src="docs/screenshots/onboarding.png" alt="Dirty Type onboarding" width="860">
+</p>
 
-## Workflow
+## Download
 
-Create one codex/feature-name branch from staging per feature. Build and verify, merge into staging, then delete the completed feature branch. Merge staging into main only when the owner explicitly requests it.
+Every push builds a ready-to-run macOS app on GitHub Actions.
 
-Visual design is pending owner inspiration. No remote branches have been published.
+1. Open the **Actions** tab, pick the latest **Build** run, and download the `DirtyType-macOS` artifact.
+2. Unzip it and drag `DirtyType.app` anywhere (Applications is fine).
+3. The app is ad-hoc signed, not notarized. On first launch, right-click it, choose **Open**, then confirm.
 
-## First-run experience
+Tagged versions (`v0.1.0`, …) also appear under **Releases**.
 
-First name → active macOS input source confirmation → personalized welcome passage → WPM and accuracy baseline → explicit intro completion → practice room. Name and completion status persist locally with UserDefaults. Profile restarts onboarding.
+Requires macOS 14 (Sonoma) or later. Universal binary (Apple Silicon and Intel).
 
-Practice includes Flow, Home row, and Reach passages, positional character feedback, restart, and an optional-layout key guide (US/ABC/British only). Input source detection uses macOS Text Input Sources; it does not identify keyboard hardware. Refresh after changing the system input source.
+## Run from source
 
-WPM uses completed passage characters / 5 / elapsed minutes. Timing starts on first text change and ends on an exact match. Accuracy includes incorrect inserted characters even after correction. This is a casual warm-up, not a certified speed test; text-field paste and input methods are not restricted. Baseline results are currently session-only. Home-row drills assume QWERTY.
+You need macOS 14+ and Xcode 16 (or the Swift 6 toolchain).
 
-## Design references
+```bash
+git clone https://github.com/apreezofficial/dirty-type.git
+cd dirty-type
+git checkout staging
+swift run DirtyType
+```
 
-- Keythm: https://github.com/aayushbharti/keythm — focused passage, mechanical-key visual treatment, and results hierarchy. Original SwiftUI implementation; no source or assets copied.
-- Mavis Beacon: https://help.imsidesign.com/docs/mavis-beacon-teaches-typing-2020-user-guide/take-a-lesson/lesson-dashboard/ — guided practice and progress feedback.
+Or open `Package.swift` in Xcode, select the `DirtyType` scheme and press Run.
 
-Validated with `swift build` and `git diff --check`. Interactive onboarding and keyboard-layout switching still need manual app verification.
+To build the distributable app yourself:
+
+```bash
+./scripts/package-app.sh      # creates dist/DirtyType.app and dist/DirtyType-macOS.zip
+```
+
+## What's inside
+
+**Onboarding** — a pixel-art meadow where two teams throw spears across the field.
+
+1. Asks your first name.
+2. Detects your active keyboard layout automatically.
+3. Two short typing rounds (case-insensitive) that measure your speed and accuracy.
+4. Why you're here, three quick questions, then a goal picker (Steady, Ambitious, Fast, or fine-tune).
+5. Explicit "you're in" confirmation before the main app appears.
+
+**Home** — clay hills, floating keys that type "TYPE", and three cards:
+
+| Card | What it does |
+| --- | --- |
+| **Learn** | A Foundations track with progress. Lesson one is hand placement on the home row. |
+| **Speed test** | Race the clock on a passage; shows your goal and a live typing preview. |
+| **Games** | Placeholder with last played and what's coming (Word Rain, Key Runner, Spear Duel). |
+
+**Practice room** — Flow, Home row and Reach passages with positional character feedback, a next-key guide for US/ABC/British layouts, and `⌘R` to restart.
+
+## Project layout
+
+```
+Package.swift                    Swift package, macOS 14+, executable target
+Sources/DirtyType/
+  DirtyTypeApp.swift             app lifecycle, onboarding flow, navigation, profile state
+  HomeView.swift                 clay home: backdrop, cards, trees, logo mark, card previews
+  PixelScene.swift               animated pixel-art onboarding scene
+  TypingSession.swift            typing input, feedback, key guide, speed/accuracy results
+scripts/package-app.sh           builds and zips DirtyType.app
+.github/workflows/build.yml      CI: build + upload app (+ release on tags)
+docs/screenshots/                images used in this README
+```
+
+## How it measures
+
+- WPM = passage characters ÷ 5 ÷ elapsed minutes. The clock starts on the first character.
+- Accuracy counts every incorrect character you type, even if you correct it later.
+- This is a friendly warm-up, not a certified speed test. Paste is not blocked.
+- Keyboard detection reads the active macOS input source; it can't identify physical keyboard hardware.
+
+## Contributing / workflow
+
+- `staging` is the working branch and the repo default. `main` is reserved for owner-approved releases.
+- One `codex/<feature>` branch per change, built and verified, merged into `staging`, then deleted.
+- See [AGENTS.md](AGENTS.md) for the working agreement.
+
+## Roadmap
+
+- Real hand-placement lesson behind the Learn card, with finger colors
+- Remaining Foundations lessons (top row, bottom row, numbers and symbols, speed building)
+- Saved progress and history for baselines and speed tests
+- First game: Word Rain
+- Real app icon
+
+## Credits
+
+Design inspiration: [Keythm](https://github.com/aayushbharti/keythm) for the focused typing view, Mavis Beacon for guided lessons and progress, and playful clay-style web design for the home. All code and art here are original.
