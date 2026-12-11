@@ -198,20 +198,29 @@ struct RootView: View {
                      ["Accuracy: too many typos", "Speed: I’m just slow",
                       "Reaching far keys and pinkies", "Numbers and symbols"]) { answer in
                 hardest = answer
-                let base = baseline?.wpm ?? 30
-                goalDraft = max(20, ((Int(Double(base) * 1.25) + 4) / 5) * 5)
+                goalDraft = Self.goalTiers(base: baseline?.wpm ?? 30)[1].wpm
                 step = 8 }
         case 8:
-            VStack(spacing: 26) {
-                headline("Set your goal.")
-                whisper("You warmed up at \(baseline?.wpm ?? 0) WPM. Pick a target you can reach in a few weeks.")
-                HStack(spacing: 34) {
-                    stepper("−") { goalDraft = max(10, goalDraft - 5) }
-                    Text("\(goalDraft)").font(.display(96)).monospacedDigit().pixelShadow().frame(minWidth: 200)
-                    stepper("+") { goalDraft = min(200, goalDraft + 5) }
+            let base = baseline?.wpm ?? 0
+            let tiers = Self.goalTiers(base: baseline?.wpm ?? 30)
+            VStack(spacing: 28) {
+                headline("Pick your target.", size: 52)
+                whisper("You warmed up at \(base) WPM. Choose how far to push.")
+                HStack(spacing: 22) {
+                    ForEach(Array(tiers.enumerated()), id: \.offset) { index, tier in
+                        GoalTile(index: index + 1, title: tier.title, note: tier.note, wpm: tier.wpm,
+                                 selected: goalDraft == tier.wpm) { goalDraft = tier.wpm }
+                    }
                 }
-                Text("WPM").font(.system(size: 18, weight: .bold, design: .monospaced)).pixelShadow()
-                pill("Lock it in  →") { goalWPM = goalDraft; step = 9 }
+                HStack(spacing: 18) {
+                    Text(tiers.contains { $0.wpm == goalDraft } ? "or fine-tune" : "custom target")
+                        .font(.system(size: 15, design: .monospaced)).foregroundStyle(.white.opacity(0.85)).pixelShadow()
+                    stepper("−", size: 36) { goalDraft = max(10, goalDraft - 1) }
+                    Text("\(goalDraft) WPM").font(.system(size: 20, weight: .bold, design: .monospaced))
+                        .frame(minWidth: 110).pixelShadow()
+                    stepper("+", size: 36) { goalDraft = min(200, goalDraft + 1) }
+                }
+                pill("Lock in \(goalDraft) WPM  →") { goalWPM = goalDraft; step = 9 }
             }
         default:
             VStack(spacing: 26) {
@@ -243,10 +252,18 @@ struct RootView: View {
         .keyboardShortcut(.defaultAction)
     }
 
-    private func stepper(_ symbol: String, action: @escaping () -> Void) -> some View {
+    static func goalTiers(base: Int) -> [(title: String, note: String, wpm: Int)] {
+        func r5(_ x: Double) -> Int { Int((x / 5).rounded()) * 5 }
+        let steady = min(190, max(base + 5, r5(Double(base) * 1.15)))
+        let ambitious = min(195, max(steady + 5, r5(Double(base) * 1.35)))
+        let fast = min(200, max(ambitious + 5, r5(Double(base) * 1.7)))
+        return [("Steady", "an easy win", steady), ("Ambitious", "a real push", ambitious), ("Fast", "serious speed", fast)]
+    }
+
+    private func stepper(_ symbol: String, size: CGFloat = 56, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol).font(.system(size: 34, weight: .bold, design: .monospaced))
-                .frame(width: 56, height: 56)
+            Text(symbol).font(.system(size: size * 0.6, weight: .bold, design: .monospaced))
+                .frame(width: size, height: size)
                 .overlay(Rectangle().stroke(.white, lineWidth: 3))
                 .pixelShadow()
         }
@@ -302,5 +319,43 @@ struct ChoiceList: View {
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
             }
         }
+    }
+}
+
+/// Big selectable goal option. Selected = solid white with a check; unselected = outlined.
+struct GoalTile: View {
+    let index: Int
+    let title: String
+    let note: String
+    let wpm: Int
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovered = false
+    private let ink = Color(red: 0.08, green: 0.28, blue: 0.16)
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Text(selected ? "✓ SELECTED" : title.uppercased())
+                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                Text("\(wpm)").font(.display(64)).monospacedDigit()
+                Text("WPM").font(.system(size: 15, weight: .bold, design: .monospaced))
+                Text(note).font(.system(size: 14, design: .monospaced)).opacity(0.85)
+            }
+            .foregroundStyle(selected ? ink : .white)
+            .frame(width: 190).padding(.vertical, 20)
+            .background {
+                Rectangle().fill(selected ? Color.white : Color.black.opacity(hovered ? 0.34 : 0.2))
+                    .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: selected ? 7 : 4)
+            }
+            .overlay(Rectangle().stroke(.white, lineWidth: selected ? 4 : 3))
+            .offset(y: selected || hovered ? -4 : 0)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: selected)
+            .animation(.easeOut(duration: 0.12), value: hovered)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .keyboardShortcut(KeyEquivalent(Character("\(index)")), modifiers: [])
+        .accessibilityLabel("\(title): \(wpm) words per minute")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

@@ -264,7 +264,10 @@ struct PixelScene: View {
 
 extension View {
     /// Hard 1-step shadow that keeps bare text readable over the scene.
-    func pixelShadow() -> some View { shadow(color: .black.opacity(0.4), radius: 0, x: 0, y: 3) }
+    func pixelShadow() -> some View {
+        shadow(color: .black.opacity(0.4), radius: 0, x: 0, y: 3)
+            .shadow(color: Color(red: 0.05, green: 0.15, blue: 0.35).opacity(0.55), radius: 7, x: 0, y: 0)
+    }
 }
 
 extension Font {
