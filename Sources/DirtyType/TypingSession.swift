@@ -89,7 +89,7 @@ struct TypingSession: View {
         for (index, character) in prompt.enumerated() {
             var part = AttributedString(String(character))
             if bare {
-                part.foregroundColor = index < typed.count ? (typed[index] == character ? .white : Color(red: 1, green: 0.42, blue: 0.42)) : .white.opacity(0.55)
+                part.foregroundColor = index < typed.count ? (same(typed[index], character) ? .white : Color(red: 1, green: 0.42, blue: 0.42)) : .white.opacity(0.55)
                 if index == typed.count { part.backgroundColor = .white.opacity(0.3) }
             } else {
                 part.foregroundColor = index < typed.count ? (same(typed[index], character) ? .white : .red) : .gray
