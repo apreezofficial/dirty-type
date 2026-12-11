@@ -62,10 +62,11 @@ struct Shake: GeometryEffect {
 struct ClayBackdrop: View {
     var body: some View {
         GeometryReader { geo in
-            ZStack {
-                Canvas { context, size in Self.paint(&context, size: size) }
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-                    props(in: geo.size, t: timeline.date.timeIntervalSinceReferenceDate)
+            TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { timeline in
+                let t = timeline.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    Canvas { context, size in Self.paint(&context, size: size, t: t) }
+                    props(in: geo.size, t: t)
                 }
             }
         }
@@ -78,12 +79,18 @@ struct ClayBackdrop: View {
             ("T", Clay.coral, 0.30, 0.15), ("Y", Clay.lime, 0.42, 0.10),
             ("P", Clay.sky, 0.54, 0.16), ("E", Clay.sun, 0.66, 0.11)]
         let balls: [(Color, CGFloat, Double, Double)] = [
-            (Clay.coral, 34, 0.80, 0.33), (Clay.sky, 26, 0.84, 0.355), (Clay.sun, 30, 0.89, 0.325)]
+            (Clay.coral, 34, 0.80, 0.235), (Clay.sky, 26, 0.845, 0.262), (Clay.sun, 30, 0.89, 0.228)]
+        let cycle = t.truncatingRemainder(dividingBy: 5.5)
         return ZStack {
             ForEach(Array(keys.enumerated()), id: \.offset) { index, key in
+                // Each key dips in turn, like someone typing T-Y-P-E.
+                let d = cycle - (0.3 + Double(index) * 0.32)
+                let press = (d > 0 && d < 0.3) ? sin(d / 0.3 * .pi) : 0
                 ClayKey(letter: key.0, color: key.1, size: 62)
-                    .rotationEffect(.degrees(sin(t * 0.9 + Double(index)) * 5))
-                    .position(x: size.width * key.2, y: size.height * key.3 + sin(t * 1.2 + Double(index) * 1.4) * 7)
+                    .scaleEffect(1 - 0.07 * press)
+                    .rotationEffect(.degrees(sin(t * 0.9 + Double(index)) * 4))
+                    .position(x: size.width * key.2,
+                              y: size.height * key.3 + sin(t * 1.2 + Double(index) * 1.4) * 6 + press * 12)
             }
             ForEach(Array(balls.enumerated()), id: \.offset) { index, ball in
                 ClayBall(color: ball.0, size: ball.1)
@@ -97,17 +104,19 @@ struct ClayBackdrop: View {
         return x - floor(x)
     }
 
-    private static func paint(_ c: inout GraphicsContext, size: CGSize) {
+    private static func paint(_ c: inout GraphicsContext, size: CGSize, t: Double) {
         let w = size.width, h = size.height
         c.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
             Gradient(colors: [Color(red: 0.40, green: 0.76, blue: 0.90), Color(red: 0.80, green: 0.94, blue: 0.97)]),
             startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.34)))
 
-        // Soft clouds
+        // Soft clouds that drift across
         c.drawLayer { layer in
             layer.addFilter(.blur(radius: 22))
-            for (x, y, rw) in [(0.12, 0.12, 0.20), (0.50, 0.06, 0.26), (0.86, 0.15, 0.18)] {
-                layer.fill(Path(ellipseIn: CGRect(x: w * x - w * rw / 2, y: h * y, width: w * rw, height: h * 0.07)),
+            for (n, cloud) in [(0.12, 0.05, 0.20, 7.0), (0.50, 0.02, 0.26, 4.0), (0.86, 0.07, 0.18, 10.0)].enumerated() {
+                let span = w * 1.5
+                let x = (w * cloud.0 + t * cloud.3 + Double(n) * 90).truncatingRemainder(dividingBy: span) - w * 0.25
+                layer.fill(Path(ellipseIn: CGRect(x: x - w * cloud.2 / 2, y: h * cloud.1, width: w * cloud.2, height: h * 0.06)),
                            with: .color(.white.opacity(0.7)))
             }
         }
@@ -116,9 +125,9 @@ struct ClayBackdrop: View {
             base + sin(x * 0.0042 + phase) * amp + sin(x * 0.0097 + phase * 1.7) * amp * 0.35
         }
         let layers: [(CGFloat, CGFloat, CGFloat, [Color])] = [
-            (h * 0.27, h * 0.045, 0.5, [Color(red: 0.55, green: 0.80, blue: 0.44), Color(red: 0.22, green: 0.60, blue: 0.38)]),
-            (h * 0.35, h * 0.055, 2.4, [Color(red: 0.40, green: 0.72, blue: 0.42), Color(red: 0.08, green: 0.47, blue: 0.31)]),
-            (h * 0.45, h * 0.045, 4.1, [Color(red: 0.17, green: 0.59, blue: 0.37), Color(red: 0.04, green: 0.34, blue: 0.23)])]
+            (h * 0.17, h * 0.035, 0.5, [Color(red: 0.46, green: 0.75, blue: 0.40), Color(red: 0.15, green: 0.53, blue: 0.33)]),
+            (h * 0.24, h * 0.045, 2.4, [Color(red: 0.30, green: 0.66, blue: 0.38), Color(red: 0.06, green: 0.42, blue: 0.28)]),
+            (h * 0.32, h * 0.04, 4.1, [Color(red: 0.12, green: 0.52, blue: 0.33), Color(red: 0.03, green: 0.30, blue: 0.20)])]
         for (index, layer) in layers.enumerated() {
             var path = Path()
             path.move(to: CGPoint(x: 0, y: h))
@@ -129,10 +138,10 @@ struct ClayBackdrop: View {
             path.closeSubpath()
             c.fill(path, with: .linearGradient(Gradient(colors: layer.3),
                                                startPoint: CGPoint(x: 0, y: layer.0 - layer.1),
-                                               endPoint: CGPoint(x: 0, y: layer.0 + h * 0.3)))
+                                               endPoint: CGPoint(x: 0, y: layer.0 + h * 0.22)))
             // Clay trees sit on the first two hills
             if index < 2 {
-                let xs: [CGFloat] = index == 0 ? [0.50, 0.57, 0.74, 0.94] : [0.64, 0.82, 0.90, 0.98]
+                let xs: [CGFloat] = index == 0 ? [0.76, 0.93] : [0.81, 0.88, 0.98]
                 for (n, f) in xs.enumerated() {
                     let x = w * f
                     let base = hillY(x, base: layer.0, amp: layer.1, phase: layer.2) + 6
@@ -140,7 +149,8 @@ struct ClayBackdrop: View {
                     for tier in 0..<3 {
                         let tw = (58 - CGFloat(tier) * 13) * scale
                         let th = 30 * scale
-                        let rect = CGRect(x: x - tw / 2, y: base - th * CGFloat(tier + 1) - 2 * CGFloat(tier), width: tw, height: th)
+                        let sway = CGFloat(sin(t * 1.1 + Double(n) * 1.3)) * CGFloat(tier + 1) * 0.9 * scale
+                        let rect = CGRect(x: x - tw / 2 + sway, y: base - th * CGFloat(tier + 1) - 2 * CGFloat(tier), width: tw, height: th)
                         c.fill(Path(roundedRect: rect, cornerRadius: 12 * scale),
                                with: .linearGradient(Gradient(colors: [Color(red: 0.30, green: 0.68, blue: 0.60), Color(red: 0.09, green: 0.40, blue: 0.38)]),
                                                      startPoint: CGPoint(x: rect.minX, y: rect.minY), endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
@@ -149,8 +159,8 @@ struct ClayBackdrop: View {
             }
         }
         // Clay grain
-        for i in 0..<2200 {
-            let x = rnd(i) * w, y = h * 0.25 + rnd(i + 5000) * h * 0.75
+        for i in 0..<900 {
+            let x = rnd(i) * w, y = h * 0.15 + rnd(i + 5000) * h * 0.85
             let light = rnd(i + 9000) > 0.5
             c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.6, height: 1.6)),
                    with: .color((light ? Color.white : Color.black).opacity(0.05 + rnd(i + 1) * 0.07)))
@@ -206,7 +216,7 @@ struct HomeView: View {
             ZStack(alignment: .bottom) {
                 ClayBackdrop()
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Hello, \(name).").font(.display(60)).tracking(-1.5)
+                    (Text("Hello, ") + Text(name).foregroundColor(Clay.lime) + Text(".")).font(.display(60)).tracking(-1.5)
                     Text("What do you want to do today?").font(.custom("IowanOldStyle-Roman", size: 28))
                 }
                 .foregroundStyle(.white).softGlow()
