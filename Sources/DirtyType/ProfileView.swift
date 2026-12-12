@@ -97,7 +97,7 @@ struct ProfileView: View {
             }
             Spacer(minLength: 12)
             HStack(spacing: 12) {
-                statBubble("star.fill", progress.totalStars, Clay.sun)
+                statBubble("candy", progress.totalStars, Clay.coral)
                 statBubble("checkmark.circle.fill", progress.completed, Clay.mint)
                 statBubble("trophy.fill", progress.unitsDone(), Clay.coral)
             }
@@ -120,7 +120,8 @@ struct ProfileView: View {
 
     private func statBubble(_ icon: String, _ value: Int, _ color: Color) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(color)
+            if icon == "candy" { Candy(color: color, size: 18).frame(height: 24) }
+            else { Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(color) }
             Text("\(value)").font(.system(size: 18, weight: .bold, design: .rounded)).monospacedDigit()
         }
         .frame(width: 58, height: 82)
@@ -201,7 +202,7 @@ struct ProfileView: View {
             HStack(alignment: .top, spacing: 28) {
                 VStack(alignment: .leading, spacing: 6) {
                     fact("Lessons finished", "\(progress.completed) of \(progress.total)")
-                    fact("Stars collected", "\(progress.totalStars) of \(progress.maxStars)")
+                    fact("Candies collected", "\(progress.totalStars) of \(progress.maxStars)")
                     fact("Current streak", rewards.streak == 1 ? "1 day" : "\(rewards.streak) days")
                     fact("Best streak", rewards.bestStreak == 1 ? "1 day" : "\(rewards.bestStreak) days")
                     fact("Daily practice goal", "\(dailyMinutes) minutes")
@@ -286,7 +287,7 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("RESET").font(.system(size: 12, weight: .bold, design: .monospaced)).tracking(2).opacity(0.65)
             HStack(alignment: .top, spacing: 18) {
-                resetOption(title: "Reset progress", detail: "Clear all lesson stars and start the Learn track again. Your name, goal and answers stay.", button: "Reset progress", color: Clay.coral) { confirm = .progress }
+                resetOption(title: "Reset progress", detail: "Clear all lesson candies and start the Learn track again. Your name, goal and answers stay.", button: "Reset progress", color: Clay.coral) { confirm = .progress }
                 resetOption(title: "Erase everything", detail: "Wipe your profile and go through the welcome from the very beginning.", button: "Erase everything", color: Clay.ink) { confirm = .everything }
             }
         }
@@ -334,8 +335,8 @@ struct ProfileView: View {
                 WoollyMascot(size: 100)
                 Text(isAll ? "Erase everything?" : "Reset your progress?").font(.display(32)).multilineTextAlignment(.center)
                 Text(isAll
-                     ? "This deletes your name, goal, answers and every star. You will go through the welcome again."
-                     : "This clears all \(progress.totalStars) of your stars and lesson progress. Your name, goal and answers stay.")
+                     ? "This deletes your name, goal, answers and every candy. You will go through the welcome again."
+                     : "This clears all \(progress.totalStars) of your candies and lesson progress. Your name, goal and answers stay.")
                     .font(.system(size: 16, design: .rounded)).opacity(0.75).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     Button { withAnimation { confirm = nil } } label: {

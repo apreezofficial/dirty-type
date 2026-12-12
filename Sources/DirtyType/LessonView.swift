@@ -409,9 +409,8 @@ struct ResultView: View {
             HStack(spacing: 14) {
                 ForEach(0..<3, id: \.self) { index in
                     let on = index < stars && index < shown
-                    Image(systemName: "star.fill").font(.system(size: 64))
-                        .foregroundStyle(on ? AnyShapeStyle(LinearGradient(colors: [Clay.sun.tinted(0.4), Clay.sun], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Clay.ink.opacity(0.14)))
-                        .shadow(color: on ? Clay.sun.tinted(-0.4) : .clear, radius: 0, y: 5)
+                    Candy(color: CandyPalette.colors[index % 3], size: 62, earned: on)
+                        .rotationEffect(.degrees(on ? [-8.0, 0, 8][index % 3] : 0))
                         .scaleEffect(on ? 1 : 0.8)
                         .animation(.spring(response: 0.4, dampingFraction: 0.5), value: shown)
                 }
@@ -453,7 +452,7 @@ struct ResultView: View {
     private var message: String {
         switch stars {
         case 3: "Beautiful. Clean and accurate. Woolly is doing a little dance."
-        case 2: "Solid work. A touch more accuracy and you will earn all three stars."
+        case 2: "Solid work. A touch more accuracy and you will earn all three candies."
         default: "You finished it, and that is what counts. Slow down a little and let accuracy lead."
         }
     }
