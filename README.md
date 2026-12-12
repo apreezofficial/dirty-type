@@ -18,7 +18,7 @@ A playful, native macOS typing app for kids, built with Swift and SwiftUI. It st
     <td width="50%"><img src="docs/screenshots/drill.jpg" alt="Lesson drill"><br><sub><b>Drills</b>: finger hints and a colour-coded keyboard</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/candies.jpg" alt="Candy rewards"><br><sub><b>Candies</b>: up to three per lesson</sub></td>
+    <td width="50%"><img src="docs/screenshots/candies.jpg" alt="Candy rewards"><br><sub><b>Candies</b>: up to three per lesson, with a candy shower for a perfect one</sub></td>
     <td width="50%"><img src="docs/screenshots/speed-test.jpg" alt="Speed test"><br><sub><b>Speed test</b>: ghost racer, blur mode and a keyboard that presses with you</sub></td>
   </tr>
   <tr>
@@ -97,6 +97,7 @@ To build the distributable app yourself:
 **Rewards**
 
 - **Candies** (up to 3 per lesson), a **daily streak** and a **sticker book** with 16 stickers: First Steps, Candy Catcher, Hot Streak, Speed Starter, Ghost Buster, Goal Getter and more.
+- **Candy animations**: each candy bounces in with a burst of mini candies, a perfect lesson sets off a candy shower, the counters wobble, and candies drift across the Home hills.
 
 **Sound and voice** (all built in code, no audio files, fully offline)
 
@@ -128,6 +129,7 @@ Sources/DirtyType/
   KeyRunner.swift                Key Runner game
   Rewards.swift                  streaks, stickers, best scores
   Candy.swift                    the drawn candy reward
+  CandyAnimations.swift          candy rain, candy bursts and the wobbling counter candy
   ProfileView.swift              profile, sticker book, grown-ups corner, reset
   SoundFX.swift                  synthesizer, sound effects, music, narrator, audio controls
 scripts/package-app.sh           builds and zips DirtyType.app
