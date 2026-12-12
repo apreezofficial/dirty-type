@@ -78,7 +78,7 @@ struct LearnView: View {
 
     private func statBubble(_ icon: String, _ value: Int, _ color: Color) -> some View {
         VStack(spacing: 6) {
-            if icon == "candy" { Candy(color: color, size: 18).frame(height: 24) }
+            if icon == "candy" { WobblyCandy(color: color, size: 18).frame(height: 24) }
             else { Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(color) }
             Text("\(value)").font(.system(size: 18, weight: .bold, design: .rounded)).monospacedDigit()
         }

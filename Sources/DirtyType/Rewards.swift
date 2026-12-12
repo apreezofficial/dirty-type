@@ -199,6 +199,7 @@ struct StickerToast: View {
         .padding(.horizontal, 20).padding(.vertical, 14)
         .background(Capsule().fill(Clay.cream).shadow(color: .black.opacity(0.25), radius: 14, y: 8))
         .overlay(Capsule().stroke(sticker.color, lineWidth: 3))
+        .overlay(alignment: .leading) { CandyBurst(count: 14, radius: 110, life: 1.2).offset(x: 30) }
     }
 }
 

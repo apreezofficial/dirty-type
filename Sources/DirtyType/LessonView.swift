@@ -397,6 +397,7 @@ struct ResultView: View {
     let onNext: () -> Void
     let onClose: () -> Void
     @State private var shown = 0
+    @State private var rain = false
 
     private var accuracy: Int { results.isEmpty ? 100 : results.map(\.accuracy).reduce(0, +) / results.count }
     private var wpm: Int { results.isEmpty ? 0 : results.map(\.wpm).reduce(0, +) / results.count }
@@ -410,9 +411,10 @@ struct ResultView: View {
                 ForEach(0..<3, id: \.self) { index in
                     let on = index < stars && index < shown
                     Candy(color: CandyPalette.colors[index % 3], size: 62, earned: on)
-                        .rotationEffect(.degrees(on ? [-8.0, 0, 8][index % 3] : 0))
-                        .scaleEffect(on ? 1 : 0.8)
-                        .animation(.spring(response: 0.4, dampingFraction: 0.5), value: shown)
+                        .rotationEffect(.degrees(on ? [-8.0, 0, 8][index % 3] : -35))
+                        .scaleEffect(on ? 1 : 0.3)
+                        .overlay { if on { CandyBurst(radius: 130).allowsHitTesting(false) } }
+                        .animation(.spring(response: 0.5, dampingFraction: 0.42), value: shown)
                 }
             }
             if !results.isEmpty {
@@ -438,6 +440,7 @@ struct ResultView: View {
         }
         .foregroundStyle(Clay.ink)
         .frame(maxWidth: .infinity)
+        .overlay { if rain { CandyRain().transition(.opacity) } }
         .onAppear { Speaker.shared.say("Woohoo! Lesson complete! " + message) }
         .onDisappear { Speaker.shared.stop() }
         .task {
@@ -445,7 +448,7 @@ struct ResultView: View {
                 try? await Task.sleep(for: .seconds(0.35)); shown = i
                 if i <= stars { SoundFX.shared.play(.star, volume: 0.8 + Float(i) * 0.07) }
             }
-            if stars == 3 { try? await Task.sleep(for: .seconds(0.25)); SoundFX.shared.play(.win) }
+            if stars == 3 { try? await Task.sleep(for: .seconds(0.25)); SoundFX.shared.play(.win); rain = true }
         }
     }
 

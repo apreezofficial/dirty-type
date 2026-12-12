@@ -395,6 +395,7 @@ struct SpeedTestView: View {
             }
             .padding(34)
             .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Clay.cream).shadow(color: .black.opacity(0.25), radius: 20, y: 10))
+            if r.ghostWon || r.newBest { CandyRain(count: 30).clipShape(UnevenRoundedRectangle(topLeadingRadius: 46, topTrailingRadius: 46)) }
         }
         .transition(.opacity)
     }
