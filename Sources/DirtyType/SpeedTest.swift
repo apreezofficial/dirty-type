@@ -92,6 +92,8 @@ struct SpeedTestView: View {
     @AppStorage("speedGhost") private var ghostOn = true
     @AppStorage("speedBlur") private var blurOn = false
     @AppStorage("speedMode") private var mode = "Sentences"
+    @AppStorage("speedCandy") private var candyKeys = false
+    @StateObject private var tracker = KeyTracker()
 
     @State private var prompt = ""
     @State private var input = ""
@@ -120,7 +122,15 @@ struct SpeedTestView: View {
                 sheet.frame(height: max(540, geo.size.height - 104))
             }
         }
-        .onAppear { if prompt.isEmpty { newPassage() }; focused = true }
+        .onAppear {
+            if prompt.isEmpty { newPassage() }
+            focused = true
+            tracker.expectedCharacter = next
+            tracker.start()
+        }
+        .onDisappear { tracker.stop() }
+        .onChange(of: input) { _, _ in tracker.expectedCharacter = next }
+        .onChange(of: prompt) { _, _ in tracker.expectedCharacter = next }
     }
 
     // MARK: Header and sheet
@@ -153,14 +163,14 @@ struct SpeedTestView: View {
                             raceBar
                             passage
                             if showKeyboard {
-                                KeyboardDiagram(active: next).frame(maxWidth: 700).frame(maxWidth: .infinity)
+                                PhysicalKeyboard(next: next, tracker: tracker, candy: candyKeys).frame(maxWidth: 760).frame(maxWidth: .infinity)
                                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                             }
                             TextField("", text: $input).textFieldStyle(.plain).opacity(0.01).frame(width: 2, height: 2)
                                 .focused($focused).disabled(result != nil)
                                 .onChange(of: input) { old, new in record(old: old, new: new) }
                         }
-                        .padding(.horizontal, 40).padding(.top, 26).padding(.bottom, 30)
+                        .padding(.horizontal, 40).padding(.top, 22).padding(.bottom, 26)
                     }
                     if let result { resultCard(result) }
                 }
@@ -188,6 +198,9 @@ struct SpeedTestView: View {
                 chip("Keyboard", icon: "keyboard", on: showKeyboard) { withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { showKeyboard.toggle() } }
                 chip("Ghost", icon: "hare.fill", on: ghostOn) { ghostOn.toggle() }
                 chip("Blur ahead", icon: "eye.slash.fill", on: blurOn) { blurOn.toggle() }
+                if showKeyboard {
+                    chip("Candy keys", icon: "paintpalette.fill", on: candyKeys) { candyKeys.toggle() }
+                }
                 Spacer()
                 if ghostOn {
                     Text("Ghost runs at \(ghostWPM) WPM\(rewards.speedBest > 0 ? " (your best)" : " (your goal)")")
@@ -246,10 +259,10 @@ struct SpeedTestView: View {
 
     private func statCard(_ label: String, _ value: String, _ color: Color) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.display(34)).monospacedDigit()
-            Text(label).font(.system(size: 11, weight: .bold, design: .monospaced)).tracking(1.4).opacity(0.65)
+            Text(value).font(.display(28)).monospacedDigit()
+            Text(label).font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(1.4).opacity(0.65)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 12)
+        .frame(maxWidth: .infinity).padding(.vertical, 8)
         .clay(color, radius: 20)
     }
 
