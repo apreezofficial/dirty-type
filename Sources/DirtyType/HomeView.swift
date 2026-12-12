@@ -80,8 +80,8 @@ struct ClayBackdrop: View {
 
     private func props(in size: CGSize, t: Double) -> some View {
         let keys: [(String, Color, Double, Double)] = [
-            ("T", Clay.coral, 0.30, 0.15), ("Y", Clay.lime, 0.42, 0.10),
-            ("P", Clay.sky, 0.54, 0.16), ("E", Clay.sun, 0.66, 0.11)]
+            ("T", Clay.coral, 0.20, 0.15), ("Y", Clay.lime, 0.32, 0.10),
+            ("P", Clay.sky, 0.44, 0.16), ("E", Clay.sun, 0.56, 0.11)]
         let balls: [(Color, CGFloat, Double, Double)] = [
             (Clay.coral, 34, 0.80, 0.235), (Clay.sky, 26, 0.845, 0.262), (Clay.sun, 30, 0.89, 0.228)]
         let cycle = t.truncatingRemainder(dividingBy: 5.5)
@@ -453,7 +453,7 @@ struct ClayCard<Art: View, Foot: View>: View {
             VStack(alignment: .leading, spacing: 12) {
                 art.frame(maxWidth: .infinity).frame(height: 92)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.display(34)).tracking(-0.5)
+                    Text(title).font(.display(34)).tracking(-0.5).lineLimit(1).minimumScaleFactor(0.6)
                     Text(subtitle).font(.system(size: 15, design: .rounded)).opacity(0.8)
                         .fixedSize(horizontal: false, vertical: true)
                 }
