@@ -97,7 +97,9 @@ struct ClayBackdrop: View {
                               y: size.height * key.3 + sin(t * 1.2 + Double(index) * 1.4) * 6 + press * 12)
             }
             ForEach(Array(balls.enumerated()), id: \.offset) { index, ball in
-                ClayBall(color: ball.0, size: ball.1)
+                Candy(color: ball.0, size: ball.1 * 0.95)
+                    .rotationEffect(.degrees(sin(t * 1.1 + Double(index) * 1.7) * 14 + [-12.0, 8, -4][index % 3]))
+                    .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 8)
                     .position(x: size.width * ball.2, y: size.height * ball.3 + sin(t * 1.5 + Double(index) * 2) * 5)
             }
         }
