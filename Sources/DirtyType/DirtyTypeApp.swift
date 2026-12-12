@@ -51,8 +51,6 @@ struct RootView: View {
     @State private var step = 0
     @State private var layout = keyboardLayout()
     @State private var baseline: TypingResult?
-    @State private var mode = "Flow"
-    private let modes = ["Flow", "Home row", "Reach"]
 
     enum Route { case home, practice, learn, lesson(Lesson), profile, games, rain, runner }
 
@@ -73,7 +71,8 @@ struct RootView: View {
         guard introComplete else { return .meadow }
         switch route {
         case .rain, .runner: return .arcade
-        case .lesson, .practice: return .quiet
+        case .practice: return .focus
+        case .lesson: return .quiet
         default: return .meadow
         }
     }
@@ -113,7 +112,7 @@ struct RootView: View {
                     HomeView(name: savedName, goalWPM: goalWPM,
                              completed: progress.completed, total: progress.total, upcoming: Array(progress.upcomingTitles.prefix(2)),
                              onLearn: { go(.learn) },
-                             onSpeed: { mode = "Flow"; go(.practice) },
+                             onSpeed: { go(.practice) },
                              onGames: { go(.games) },
                              onProfile: { go(.profile) })
                         .transition(.opacity)
@@ -137,20 +136,8 @@ struct RootView: View {
                     KeyRunnerView(onBack: { go(.games) })
                         .transition(.opacity)
                 case .practice:
-                    ZStack {
-                        Palette.background.ignoresSafeArea()
-                        VStack(alignment: .leading, spacing: 28) {
-                            HStack {
-                                LogoMark(width: 64)
-                                Spacer()
-                                Text("YOUR DAILY MOMENT OF FOCUS").font(.caption.monospaced()).foregroundStyle(.secondary)
-                            }
-                            practiceRoom
-                            Spacer(minLength: 0)
-                        }
-                        .padding(40)
-                    }
-                    .transition(.opacity)
+                    SpeedTestView(name: savedName, goalWPM: goalWPM, onBack: { go(.home) })
+                        .transition(.opacity)
                 }
             }
         }
@@ -171,32 +158,6 @@ struct RootView: View {
         .foregroundStyle(.white)
         .tint(Palette.accent)
         .preferredColorScheme(.dark)
-    }
-
-    private var practiceRoom: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            Divider()
-            HStack {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Find your flow, \(savedName).").font(.display(40)).tracking(-1)
-                    Text(goalWPM > 0 ? "Goal: \(goalWPM) WPM  ·  \(dailyMinutes) min a day" : "Relax your shoulders. Let accuracy lead the way.")
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("← Home") { go(.home) }
-            }
-            Picker("Practice", selection: $mode) { ForEach(modes, id: \.self) { Text($0) } }
-                .pickerStyle(.segmented)
-            TypingSession(prompt: practicePrompt, layout: layout) { _ in }.id(mode)
-        }
-    }
-
-    private var practicePrompt: String {
-        switch mode {
-        case "Home row": return "asdf jkl; asdf jkl; sad lad fall ask flask salad"
-        case "Reach": return "quiet rivers flow past open windows while bright ideas take shape"
-        default: return "small steps make a steady rhythm. give each word a little room and let your hands find their way."
-        }
     }
 
     // MARK: Onboarding — bare text on the scene, each step slides up into the next.

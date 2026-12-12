@@ -189,11 +189,11 @@ final class MusicBox {
     static let shared = MusicBox()
 
     enum Mood {
-        case meadow, quiet, arcade
-        var track: Track { self == .arcade ? .arcade : .meadow }
-        var volume: Float { switch self { case .meadow: 0.30; case .quiet: 0.14; case .arcade: 0.30 } }
+        case meadow, quiet, arcade, focus
+        var track: Track { switch self { case .arcade: .arcade; case .focus: .focus; default: .meadow } }
+        var volume: Float { switch self { case .meadow: 0.30; case .quiet: 0.14; case .arcade: 0.30; case .focus: 0.27 } }
     }
-    enum Track { case meadow, arcade }
+    enum Track { case meadow, arcade, focus }
 
     private var players: [Track: AVAudioPlayer] = [:]
     private var building: Set<Track> = []
@@ -297,6 +297,36 @@ final class MusicBox {
                     let lead = [76, 79, 81, 79, 76, 74, 72, 74]
                     for (i, tone) in lead.enumerated() {
                         notes.append(N(freq: m(tone + (b % 4 == 3 ? 2 : 0)), start: start + Double(i) * beat / 2, length: beat * 0.45, volume: 0.09, wave: .square))
+                    }
+                }
+            }
+            return Synth.wav(Synth.render(notes, minLength: bar * 8))
+        case .focus:
+            // 92 bpm lo-fi groove, 8 bars: Am7  Dm7  G7  Cmaj7  Am7  Dm7  G7  Cmaj7
+            let beat = 60.0 / 92, bar = beat * 4
+            let chords: [[Int]] = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 60]]
+            let roots = [45, 38, 43, 36]
+            let lead: [[Int?]] = [
+                [76, nil, 72, nil, 74, nil, nil, 71], [72, nil, 69, nil, nil, nil, 67, nil],
+                [74, nil, 71, nil, 67, nil, nil, nil], [72, nil, nil, 76, nil, 74, nil, nil],
+            ]
+            for b in 0..<8 {
+                let start = Double(b) * bar
+                let chord = chords[b % 4]
+                for tone in chord { notes.append(N(freq: m(tone), start: start, length: bar * 0.98, volume: 0.05, wave: .sine, sustain: true)) }
+                notes.append(N(freq: m(roots[b % 4]), start: start, length: beat * 1.5, volume: 0.22, wave: .triangle))
+                notes.append(N(freq: m(roots[b % 4]), start: start + beat * 2.5, length: beat * 1.0, volume: 0.15, wave: .triangle))
+                for (i, p) in [0, 2, 1, 3, 2, 1, 3, 2].enumerated() {
+                    notes.append(N(freq: m(chord[p] + 12), start: start + Double(i) * beat / 2, length: beat * 0.7, volume: 0.055, wave: .triangle))
+                }
+                // soft drums: kick on 1 and the "and" of 3, snare-ish brush on 2 and 4, light hats
+                notes.append(N(freq: 110, end: 45, start: start, length: 0.14, volume: 0.28, wave: .sine))
+                notes.append(N(freq: 110, end: 45, start: start + beat * 2.5, length: 0.14, volume: 0.22, wave: .sine))
+                for snare in [1.0, 3.0] { notes.append(N(freq: 0, start: start + beat * snare, length: 0.09, volume: 0.08, wave: .noise)) }
+                for i in 0..<8 { notes.append(N(freq: 0, start: start + Double(i) * beat / 2, length: 0.02, volume: i % 2 == 0 ? 0.035 : 0.05, wave: .noise)) }
+                if b % 2 == 1 {
+                    for (i, tone) in lead[(b / 2) % 4].enumerated() {
+                        if let tone { notes.append(N(freq: m(tone), start: start + Double(i) * beat / 2, length: beat * 1.2, volume: 0.09, wave: .sine)) }
                     }
                 }
             }
