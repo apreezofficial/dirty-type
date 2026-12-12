@@ -57,7 +57,7 @@ struct LearnView: View {
                 Text("You are doing great, \(name)!").font(.display(28)).tracking(-0.5)
                 Text("You have earned \(progress.totalStars) of \(progress.maxStars) candies").font(.system(size: 16, design: .rounded)).opacity(0.9)
                 if let next = progress.nextLesson {
-                    Text("Next up: \(next.title)  +3 ★").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(Clay.lime)
+                    Text("Next up: \(next.title)  ·  win up to 3 candies").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(Clay.lime)
                 } else {
                     Text("Every lesson complete. Legend.").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(Clay.lime)
                 }
