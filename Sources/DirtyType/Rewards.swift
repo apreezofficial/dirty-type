@@ -34,11 +34,11 @@ final class Rewards: ObservableObject {
 
     static let stickers: [Sticker] = [
         Sticker(id: "first-steps", title: "First Steps", symbol: "shoeprints.fill", color: Clay.lime, hint: "Finish your first lesson"),
-        Sticker(id: "star-catcher", title: "Star Catcher", symbol: "star.fill", color: Clay.sun, hint: "Earn 3 stars on a lesson"),
+        Sticker(id: "star-catcher", title: "Candy Catcher", symbol: "candy", color: Clay.coral, hint: "Earn 3 candies on a lesson"),
         Sticker(id: "five-lessons", title: "High Five", symbol: "hand.raised.fill", color: Clay.coral, hint: "Finish 5 lessons"),
         Sticker(id: "unit-hero", title: "Unit Hero", symbol: "flag.fill", color: Clay.sky, hint: "Finish a whole unit"),
-        Sticker(id: "ten-stars", title: "Sparkler", symbol: "sparkles", color: Clay.lilac, hint: "Collect 10 stars"),
-        Sticker(id: "fifty-stars", title: "Star Crown", symbol: "crown.fill", color: Clay.tangerine, hint: "Collect 50 stars"),
+        Sticker(id: "ten-stars", title: "Sparkler", symbol: "sparkles", color: Clay.lilac, hint: "Collect 10 candies"),
+        Sticker(id: "fifty-stars", title: "Candy Crown", symbol: "crown.fill", color: Clay.tangerine, hint: "Collect 50 candies"),
         Sticker(id: "hot-streak", title: "Hot Streak", symbol: "flame.fill", color: Clay.coral, hint: "Practice 3 days in a row"),
         Sticker(id: "week-warrior", title: "Week Warrior", symbol: "bolt.fill", color: Clay.sun, hint: "Practice 7 days in a row"),
         Sticker(id: "rain-maker", title: "Rain Maker", symbol: "cloud.rain.fill", color: Clay.sky, hint: "Play Word Rain"),
@@ -211,9 +211,13 @@ struct StickerBadge: View {
             Circle().fill(owned ? AnyShapeStyle(sticker.color) : AnyShapeStyle(Clay.ink.opacity(0.1)))
                 .shadow(color: owned ? sticker.color.opacity(0.5) : .clear, radius: 0, y: size * 0.06)
             Circle().stroke(.white.opacity(owned ? 0.7 : 0.2), lineWidth: size * 0.05).padding(size * 0.06)
-            Image(systemName: owned ? sticker.symbol : "lock.fill")
-                .font(.system(size: size * 0.42, weight: .bold))
-                .foregroundStyle(owned ? .white : Clay.ink.opacity(0.3))
+            if owned && sticker.symbol == "candy" {
+                Candy(color: .white, size: size * 0.34)
+            } else {
+                Image(systemName: owned ? sticker.symbol : "lock.fill")
+                    .font(.system(size: size * 0.42, weight: .bold))
+                    .foregroundStyle(owned ? .white : Clay.ink.opacity(0.3))
+            }
         }
         .frame(width: size, height: size)
     }

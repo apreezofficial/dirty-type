@@ -55,7 +55,7 @@ struct LearnView: View {
             .frame(width: 108, height: 108)
             VStack(alignment: .leading, spacing: 6) {
                 Text("You are doing great, \(name)!").font(.display(28)).tracking(-0.5)
-                Text("You have earned \(progress.totalStars) of \(progress.maxStars) stars").font(.system(size: 16, design: .rounded)).opacity(0.9)
+                Text("You have earned \(progress.totalStars) of \(progress.maxStars) candies").font(.system(size: 16, design: .rounded)).opacity(0.9)
                 if let next = progress.nextLesson {
                     Text("Next up: \(next.title)  +3 ★").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(Clay.lime)
                 } else {
@@ -64,7 +64,7 @@ struct LearnView: View {
             }
             Spacer(minLength: 12)
             HStack(spacing: 12) {
-                statBubble("star.fill", progress.totalStars, Clay.sun)
+                statBubble("candy", progress.totalStars, Clay.coral)
                 statBubble("checkmark.circle.fill", progress.completed, Clay.mint)
                 statBubble("trophy.fill", progress.unitsDone(), Clay.coral)
             }
@@ -78,7 +78,8 @@ struct LearnView: View {
 
     private func statBubble(_ icon: String, _ value: Int, _ color: Color) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(color)
+            if icon == "candy" { Candy(color: color, size: 18).frame(height: 24) }
+            else { Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(color) }
             Text("\(value)").font(.system(size: 18, weight: .bold, design: .rounded)).monospacedDigit()
         }
         .frame(width: 58, height: 82)
@@ -117,7 +118,7 @@ struct LearnView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(next == nil ? "ALL DONE" : "CONTINUE").font(.system(size: 12, weight: .bold, design: .monospaced)).tracking(2)
                 Text(next?.title ?? "You finished the track!").font(.display(32)).tracking(-0.5)
-                Text(next.map { "\(Curriculum.unit(containing: $0.id)?.title ?? "")  ·  \($0.blurb)" } ?? "Replay any lesson to chase three stars.")
+                Text(next.map { "\(Curriculum.unit(containing: $0.id)?.title ?? "")  ·  \($0.blurb)" } ?? "Replay any lesson to chase three candies.")
                     .font(.system(size: 15, design: .rounded)).opacity(0.8)
                 Spacer(minLength: 0)
                 if next != nil {
@@ -247,7 +248,7 @@ struct LearnView: View {
                 Spacer()
                 HStack(spacing: 3) {
                     ForEach(0..<3, id: \.self) { i in
-                        Image(systemName: "star.fill").font(.system(size: 14)).foregroundStyle(i < stars ? Clay.sun : Clay.ink.opacity(0.15))
+                        Candy(color: CandyPalette.colors[i % 3], size: 11, earned: i < stars)
                     }
                 }
             }
