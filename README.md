@@ -157,6 +157,15 @@ docs/screenshots/                images used in this README
 - Keyboard themes and an optional key-press sound for the Speed test
 - A notarized release and a downloadable `.dmg`
 
+## About the author
+
+Built by [@apreezofficial](https://github.com/apreezofficial): a perpetual coder, full-time open-sourcerer and randomized builder, originally from Oyo State, Nigeria. Laravel and Next.js fanboy, 8+ hours of code a day, for fun and for a living.
+
+- Software Engineer and CEO of **Voieform**.
+- Working remotely as a developer for [Geeks Global](https://geeksglobal.com).
+- Off the keyboard: Subway Surfers, the gym, and vibecoding cool stuff.
+- Notes and thoughts at [penna.dev/apcodesphere](https://penna.dev/apcodesphere).
+
 ## Credits
 
 Design inspiration: [Keythm](https://github.com/aayushbharti/keythm) for the keyboard-first typing view, Mavis Beacon for guided lessons and progress, and playful clay-style web design for the home. All code and art here are original.
