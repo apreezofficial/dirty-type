@@ -1,14 +1,38 @@
 # Dirty Type
 
-A native macOS typing app built with Swift and SwiftUI. It starts with a short, personal onboarding, then drops you into a clay-style home where you can learn, test your speed, and (soon) play.
+A playful, native macOS typing app for kids, built with Swift and SwiftUI. It starts with a short, friendly welcome, then drops you into a clay-style meadow where you can learn to type, race the clock against your own ghost, and play typing games. Rewards are candies, daily streaks and a sticker book.
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Dirty Type home screen" width="860">
+  <img src="docs/screenshots/home.jpg" alt="Dirty Type home screen" width="860">
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/onboarding.png" alt="Dirty Type onboarding" width="860">
-</p>
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/onboarding.jpg" alt="Onboarding"><br><sub><b>Welcome</b>: a pixel meadow, one question at a time</sub></td>
+    <td width="50%"><img src="docs/screenshots/learn.jpg" alt="Learn hub"><br><sub><b>Learn</b>: 10 units, a spin wheel and Woolly the lamb</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/lesson.jpg" alt="Lesson intro"><br><sub><b>Lessons</b>: short slides, read aloud on request</sub></td>
+    <td width="50%"><img src="docs/screenshots/drill.jpg" alt="Lesson drill"><br><sub><b>Drills</b>: finger hints and a colour-coded keyboard</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/candies.jpg" alt="Candy rewards"><br><sub><b>Candies</b>: up to three per lesson, with a candy shower for a perfect one</sub></td>
+    <td width="50%"><img src="docs/screenshots/speed-test.jpg" alt="Speed test"><br><sub><b>Speed test</b>: ghost racer, blur mode and a keyboard that presses with you</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/games.jpg" alt="Games menu"><br><sub><b>Games</b>: pick a game, see your best score</sub></td>
+    <td width="50%"><img src="docs/screenshots/word-rain.jpg" alt="Word Rain"><br><sub><b>Word Rain</b>: type each falling word to pop it</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/key-runner.jpg" alt="Key Runner"><br><sub><b>Key Runner</b>: press the letter to jump the obstacle</sub></td>
+    <td width="50%"><img src="docs/screenshots/profile.jpg" alt="Profile"><br><sub><b>Profile</b>: goal, answers, text size and narrator voice</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/stickers.jpg" alt="Sticker book"><br><sub><b>Sticker book</b>: 16 stickers to collect</sub></td>
+  </tr>
+</table>
 
 ## Download
 
@@ -18,7 +42,7 @@ Every push builds a ready-to-run macOS app on GitHub Actions.
 2. Unzip it and drag `DirtyType.app` anywhere (Applications is fine).
 3. The app is ad-hoc signed, not notarized. On first launch, right-click it, choose **Open**, then confirm.
 
-Tagged versions (`v0.1.0`, …) also appear under **Releases**.
+Tagged versions (`v0.1.0`, ...) also appear under **Releases**.
 
 Requires macOS 14 (Sonoma) or later. Universal binary (Apple Silicon and Intel).
 
@@ -29,7 +53,6 @@ You need macOS 14+ and Xcode 16 (or the Swift 6 toolchain).
 ```bash
 git clone https://github.com/apreezofficial/dirty-type.git
 cd dirty-type
-git checkout staging
 swift run DirtyType
 ```
 
@@ -43,37 +66,72 @@ To build the distributable app yourself:
 
 ## What's inside
 
-**Onboarding** — a pixel-art meadow where two teams throw spears across the field.
+**Welcome**: a pixel-art meadow where two teams throw spears across the field.
 
-1. Asks your first name.
-2. Detects your active keyboard layout automatically.
-3. Two short typing rounds (case-insensitive) that measure your speed and accuracy.
-4. Why you're here, three quick questions, then a goal picker (Steady, Ambitious, Fast, or fine-tune).
-5. Explicit "you're in" confirmation before the main app appears.
+1. Asks your first name. Your keyboard layout is picked up quietly in the background.
+2. Two short typing rounds (case-insensitive) that measure your speed and accuracy.
+3. Why you're here, three quick questions, then a speed goal: Cozy, Brave, Rocket, or fine-tune.
+4. A "you're in" fanfare before the main app appears.
 
-**Home** — clay hills, floating keys that type "TYPE", and three cards:
+**Home**: clay hills, floating keys, grazing goats and three cards.
 
 | Card | What it does |
 | --- | --- |
-| **Learn** | 10 units and 37 lessons: hand placement, home/top/bottom rows, numbers, capitals, punctuation, common words, sentences and speed building. Star ratings, a finger-colored keyboard that shows which finger types the next key, a Spin-to-Learn wheel, and Woolly the lamb. |
-| **Speed test** | Race the clock on a passage; shows your goal and a live typing preview. |
-| **Games** | Placeholder with last played and what's coming (Word Rain, Key Runner, Spear Duel). |
+| **Learn** | 10 units and 37 lessons: hand placement, home/top/bottom rows, numbers, capitals, punctuation, common words, sentences and speed building. Each lesson pays up to three candies. A finger-coloured keyboard shows which finger types the next key, plus a Spin-to-Learn wheel and Woolly the lamb. |
+| **Speed test** | A calm, silent typing arena. Four passage modes, a ghost that races at your best pace, blur-ahead mode, and a Keychron-style keyboard that presses down for every key you hit. |
+| **Games** | Word Rain and Key Runner, with best scores and a pause when you leave the app. |
 
-**Practice room** — Flow, Home row and Reach passages with positional character feedback, a next-key guide for US/ABC/British layouts, and `⌘R` to restart.
+**Speed test tools**
+
+- **Keyboard**: a chunky full board. Right keys light up green, wrong keys red, and modifiers yellow. The next key is outlined. Turn on *Candy keys* to colour keys by finger.
+- **Ghost**: a faded lamb races you at your personal best (or your goal until you have one). Beat it for a sticker.
+- **Blur ahead**: blurs the words you haven't reached yet so you can't read ahead.
+- **No click sounds** while you type, so it stays calm. A soft lo-fi track plays instead.
+
+**Games**
+
+- **Word Rain**: words fall from the sky. Type each one to pop it before it lands. Three hearts, rising levels and combos.
+- **Key Runner**: Woolly runs across the meadow. Press the letter above each rock or bush to jump over it.
+- Both games **pause automatically** when you switch to another app, and you can pause with the button or Esc.
+
+**Rewards**
+
+- **Candies** (up to 3 per lesson), a **daily streak** and a **sticker book** with 16 stickers: First Steps, Candy Catcher, Hot Streak, Speed Starter, Ghost Buster, Goal Getter and more.
+- **Candy animations**: each candy bounces in with a burst of mini candies, a perfect lesson sets off a candy shower, the counters wobble, and candies drift across the Home hills.
+
+**Sound and voice** (all built in code, no audio files, fully offline)
+
+- Synthesized sound effects for buttons, keys, the space bar, jumps, hearts, candies and stickers.
+- Three looping tunes: a gentle meadow track, an upbeat arcade track and a lo-fi focus track.
+- A **read-aloud narrator** for lessons, hints, games and the welcome. Pick a voice in Profile. Download an Enhanced or Premium voice in System Settings (Accessibility, Spoken Content) for a more natural sound.
+- Separate buttons switch **music**, **sound effects** and the **voice** on or off.
+- Lesson text comes in three sizes (Normal, Big, Huge).
+
+**For grown-ups**: the Profile page shows lessons finished, candies, streaks and the daily goal. Dirty Type works fully offline. There are no accounts, ads, links or chat. Everything is saved on this Mac only, and *Erase everything* removes it.
 
 ## Project layout
 
 ```
 Package.swift                    Swift package, macOS 14+, executable target
 Sources/DirtyType/
-  DirtyTypeApp.swift             app lifecycle, onboarding flow, navigation, profile state
+  DirtyTypeApp.swift             app lifecycle, welcome flow, navigation
   HomeView.swift                 clay home: backdrop, cards, trees, logo mark, card previews
-  PixelScene.swift               animated pixel-art onboarding scene
-  TypingSession.swift            typing input, feedback, key guide, speed/accuracy results
-  Curriculum.swift               units, lessons, drills and the star-progress store
+  PixelScene.swift               animated pixel-art welcome scene
+  TypingSession.swift            typing input and feedback used by the welcome rounds
+  Curriculum.swift               units, lessons, drills and the progress store
   LearnView.swift                Learn hub: stats card, unit tiles, continue card, spin wheel
-  LessonView.swift               lesson player (intro slides, drills, results) and the Woolly mascot
-  KeyboardDiagram.swift          finger-colored QWERTY diagram and clay hands
+  LessonView.swift               lesson player (slides, drills, results) and the Woolly mascot
+  KeyboardDiagram.swift          finger-coloured QWERTY diagram and clay hands
+  SpeedTest.swift                Speed test: modes, ghost, blur, live stats, race bar
+  PhysicalKeyboard.swift         Keychron-style board and the key press tracker
+  GamesMenu.swift                game picker
+  WordRain.swift                 Word Rain game
+  KeyRunner.swift                Key Runner game
+  Rewards.swift                  streaks, stickers, best scores
+  Candy.swift                    the drawn candy reward
+  CandyAnimations.swift          candy rain, candy bursts and the wobbling counter candy
+  ProfileView.swift              profile, sticker book, grown-ups corner, reset
+  SoundFX.swift                  synthesizer, sound effects, music, narrator, audio controls
 scripts/package-app.sh           builds and zips DirtyType.app
 .github/workflows/build.yml      CI: build + upload app (+ release on tags)
 docs/screenshots/                images used in this README
@@ -81,24 +139,33 @@ docs/screenshots/                images used in this README
 
 ## How it measures
 
-- WPM = passage characters ÷ 5 ÷ elapsed minutes. The clock starts on the first character.
+- WPM = passage characters / 5 / elapsed minutes. The clock starts on the first character.
 - Accuracy counts every incorrect character you type, even if you correct it later.
 - This is a friendly warm-up, not a certified speed test. Paste is not blocked.
 - Keyboard detection reads the active macOS input source; it can't identify physical keyboard hardware.
 
 ## Contributing / workflow
 
-- `staging` is the working branch and the repo default. `main` is reserved for owner-approved releases.
-- One `codex/<feature>` branch per change, built and verified, merged into `staging`, then deleted.
+- `main` is the default branch and holds owner-approved releases.
+- `staging` is the working branch. Each change lives on a `codex/<feature>` branch, is built and verified, merged into `staging`, then deleted.
 - See [AGENTS.md](AGENTS.md) for the working agreement.
 
 ## Roadmap
 
-- Daily streaks and a review mode for weak keys
-- Saved progress and history for baselines and speed tests
-- First game: Word Rain
-- Real app icon
+- Spear Duel, a third game
+- WPM history charts and a review mode for weak keys
+- Keyboard themes and an optional key-press sound for the Speed test
+- A notarized release and a downloadable `.dmg`
+
+## About the author
+
+Built by [@apreezofficial](https://github.com/apreezofficial): a perpetual coder, full-time open-sourcerer and randomized builder, originally from Oyo State, Nigeria. Laravel and Next.js fanboy, 8+ hours of code a day, for fun and for a living.
+
+- Software Engineer and CEO of **Voieform**.
+- Working remotely as a developer for [Geeks Global](https://geeksglobal.com).
+- Off the keyboard: Subway Surfers, the gym, and vibecoding cool stuff.
+- Notes and thoughts at [penna.dev/apcodesphere](https://penna.dev/apcodesphere).
 
 ## Credits
 
-Design inspiration: [Keythm](https://github.com/aayushbharti/keythm) for the focused typing view, Mavis Beacon for guided lessons and progress, and playful clay-style web design for the home. All code and art here are original.
+Design inspiration: [Keythm](https://github.com/aayushbharti/keythm) for the keyboard-first typing view, Mavis Beacon for guided lessons and progress, and playful clay-style web design for the home. All code and art here are original.

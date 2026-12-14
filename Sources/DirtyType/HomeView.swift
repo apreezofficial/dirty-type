@@ -47,6 +47,9 @@ struct ClayPress: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.975 : 1)
             .offset(y: configuration.isPressed ? 4 : 0)
             .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, pressed in
+                if pressed { SoundFX.shared.play(.click) }
+            }
     }
 }
 
@@ -77,8 +80,8 @@ struct ClayBackdrop: View {
 
     private func props(in size: CGSize, t: Double) -> some View {
         let keys: [(String, Color, Double, Double)] = [
-            ("T", Clay.coral, 0.30, 0.15), ("Y", Clay.lime, 0.42, 0.10),
-            ("P", Clay.sky, 0.54, 0.16), ("E", Clay.sun, 0.66, 0.11)]
+            ("T", Clay.coral, 0.20, 0.15), ("Y", Clay.lime, 0.32, 0.10),
+            ("P", Clay.sky, 0.44, 0.16), ("E", Clay.sun, 0.56, 0.11)]
         let balls: [(Color, CGFloat, Double, Double)] = [
             (Clay.coral, 34, 0.80, 0.235), (Clay.sky, 26, 0.845, 0.262), (Clay.sun, 30, 0.89, 0.228)]
         let cycle = t.truncatingRemainder(dividingBy: 5.5)
@@ -94,7 +97,9 @@ struct ClayBackdrop: View {
                               y: size.height * key.3 + sin(t * 1.2 + Double(index) * 1.4) * 6 + press * 12)
             }
             ForEach(Array(balls.enumerated()), id: \.offset) { index, ball in
-                ClayBall(color: ball.0, size: ball.1)
+                Candy(color: ball.0, size: ball.1 * 0.95)
+                    .rotationEffect(.degrees(sin(t * 1.1 + Double(index) * 1.7) * 14 + [-12.0, 8, -4][index % 3]))
+                    .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 8)
                     .position(x: size.width * ball.2, y: size.height * ball.3 + sin(t * 1.5 + Double(index) * 2) * 5)
             }
         }
@@ -349,8 +354,8 @@ struct HomeView: View {
     let upcoming: [String]
     let onLearn: () -> Void
     let onSpeed: () -> Void
+    let onGames: () -> Void
     let onProfile: () -> Void
-    @State private var wobble: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
@@ -369,6 +374,8 @@ struct HomeView: View {
                     HStack {
                         LogoMark(width: 64)
                         Spacer()
+                        StreakPill()
+                        AudioControls()
                         Button(action: onProfile) {
                             Text("Profile").font(.system(size: 15, weight: .semibold, design: .rounded))
                                 .padding(.horizontal, 18).padding(.vertical, 9)
@@ -400,14 +407,13 @@ struct HomeView: View {
                                 Pill(icon: "target", text: goalWPM > 0 ? "Goal: \(goalWPM) WPM" : "Race the clock")
                             }
                         }
-                        ClayCard(title: "Games", subtitle: "Type to play. Arcade fun is on the way.",
-                                 color: Clay.coral, action: { withAnimation(.linear(duration: 0.45)) { wobble += 1 } }) { GamepadArt() } foot: {
+                        ClayCard(title: "Games", subtitle: "Pop falling words and hop over rocks.",
+                                 color: Clay.coral, action: onGames) { GamepadArt() } foot: {
                             VStack(alignment: .leading, spacing: 12) {
                                 GamesPreview()
-                                Pill(icon: "lock.fill", text: "COMING SOON")
+                                Pill(icon: "play.fill", text: "2 GAMES TO PLAY")
                             }
                         }
-                        .modifier(Shake(animatableData: wobble))
                     }
                 }
                 .padding(.horizontal, 36).padding(.top, 28).padding(.bottom, 30)
@@ -449,7 +455,7 @@ struct ClayCard<Art: View, Foot: View>: View {
             VStack(alignment: .leading, spacing: 12) {
                 art.frame(maxWidth: .infinity).frame(height: 92)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.display(34)).tracking(-0.5)
+                    Text(title).font(.display(34)).tracking(-0.5).lineLimit(1).minimumScaleFactor(0.6)
                     Text(subtitle).font(.system(size: 15, design: .rounded)).opacity(0.8)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -463,7 +469,7 @@ struct ClayCard<Art: View, Foot: View>: View {
             .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         }
         .buttonStyle(ClayPress())
-        .onHover { hovered = $0 }
+        .onHover { inside in hovered = inside; if inside { SoundFX.shared.play(.hover) } }
         .offset(y: hovered ? -7 : 0)
         .animation(.spring(response: 0.3, dampingFraction: 0.65), value: hovered)
         .accessibilityLabel("\(title). \(subtitle)")
@@ -614,10 +620,12 @@ struct TypingPreview: View {
 
 /// "Last played" and "up next" for the Games card. No games exist yet, so it is honest about that.
 struct GamesPreview: View {
+    @EnvironmentObject private var rewards: Rewards
     private let upNext: [(String, String)] = [("cloud.rain.fill", "Word Rain"), ("figure.run", "Key Runner"), ("scope", "Spear Duel")]
     var body: some View {
         ClayInset(label: "LAST PLAYED") {
-            Text("Nothing yet. Your first game lands here.")
+            Text(rewards.lastGame.isEmpty ? "Nothing yet. Your first game lands here."
+                                          : "\(rewards.lastGame) · \(rewards.lastScore) pts")
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
             HStack(spacing: 6) {
                 ForEach(upNext.prefix(2), id: \.1) { item in
