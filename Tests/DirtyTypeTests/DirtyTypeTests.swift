@@ -56,4 +56,46 @@ final class CurriculumTests: XCTestCase {
         let second = try XCTUnwrap(Curriculum.allLessons.dropFirst().first)
         XCTAssertEqual(Curriculum.next(after: first.id)?.id, second.id)
     }
+
+    // MARK: Onboarding and the newer games
+
+    func testCandyPopFinishesInAnyOrderAndForgivesWrongKeys() {
+        var game = CandyPop()
+        XCTAssertFalse(game.press("z"))
+        for key in "YdnAc" { XCTAssertTrue(game.press(key)) }
+        XCTAssertFalse(game.press("c"), "already popped")
+        XCTAssertTrue(game.done)
+        XCTAssertNil(game.next)
+    }
+
+    func testEverySpeedPalSavesAnAnswerProfileKnows() {
+        for pal in SpeedPal.all {
+            XCTAssertGreaterThan(pal.goal, 0)
+            XCTAssertTrue(Answers.experiences.contains(pal.experience))
+        }
+    }
+
+    @MainActor func testPausedGamesHoldStillAndCarryOnAfterwards() {
+        let duel = DuelGame()
+        duel.start(); duel.paused = true; duel.step(1)
+        XCTAssertEqual(duel.goat, 0)
+        duel.paused = false; duel.step(1)
+        XCTAssertGreaterThan(duel.goat, 0)
+
+        let jar = JarGame()
+        jar.start(); jar.paused = true; jar.step(1)
+        XCTAssertTrue(jar.drops.isEmpty)
+        jar.start()
+        XCTAssertFalse(jar.paused, "a new round never starts frozen")
+        jar.step(2)
+        XCTAssertFalse(jar.drops.isEmpty)
+    }
+
+    @MainActor func testDuelIsWonByEightWordsAndSlowTypistsGetTime() {
+        XCTAssertGreaterThan(DuelGame.goatSeconds(wpm: GamePace.wpm(goal: 10)), 60)
+        let duel = DuelGame()
+        duel.start()
+        for _ in 0..<DuelGame.wordsToWin { XCTAssertEqual(duel.phase, .playing); duel.input(duel.word) }
+        XCTAssertEqual(duel.phase, .won)
+    }
 }
