@@ -53,7 +53,7 @@ struct RootView: View {
     @State private var layout = keyboardLayout()
     @State private var baseline: TypingResult?
 
-    enum Route { case home, practice, learn, lesson(Lesson), profile, games, rain, runner }
+    enum Route { case home, practice, learn, lesson(Lesson), profile, games, rain, runner, jar, duel }
 
     /// Full wipe: back to the welcome flow with no saved data.
     private func eraseAll() {
@@ -128,13 +128,19 @@ struct RootView: View {
                         .id(lesson.id)
                         .transition(.opacity)
                 case .games:
-                    GamesMenuView(onBack: { go(.home) }, onRain: { go(.rain) }, onRunner: { go(.runner) })
+                    GamesMenuView(onBack: { go(.home) }, onRain: { go(.rain) }, onRunner: { go(.runner) }, onJar: { go(.jar) }, onDuel: { go(.duel) })
                         .transition(.opacity)
                 case .rain:
                     WordRainView(onBack: { go(.games) })
                         .transition(.opacity)
                 case .runner:
                     KeyRunnerView(onBack: { go(.games) })
+                        .transition(.opacity)
+                case .jar:
+                    CandyJarView(onBack: { go(.games) })
+                        .transition(.opacity)
+                case .duel:
+                    SpearDuelView(onBack: { go(.games) })
                         .transition(.opacity)
                 case .practice:
                     SpeedTestView(name: savedName, goalWPM: goalWPM, onBack: { go(.home) })
