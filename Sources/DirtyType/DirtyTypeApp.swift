@@ -211,6 +211,7 @@ struct RootView: View {
             }
         case 2:
             VStack(spacing: 34) {
+                WoollyMascot(size: 118, talking: true)
                 headline("Say hi.")
                 TypingSession(prompt: "Hello, my name is \(savedName).", layout: layout, bare: true, ignoreCase: true) { _ in
                     Task { try? await Task.sleep(for: .seconds(0.7)); step = 3 }
@@ -218,6 +219,7 @@ struct RootView: View {
             }
         case 3:
             VStack(spacing: 34) {
+                WoollyMascot(size: 118, talking: true)
                 headline("One more time. You’ve got this!")
                 TypingSession(prompt: "I am finding my rhythm, one word at a time.", layout: layout, bare: true, ignoreCase: true) { result in
                     baseline = result
@@ -225,15 +227,15 @@ struct RootView: View {
                 }
             }
         case 4:
-            question("Why are you here, \(savedName)?", Answers.purposes) { purpose = $0; step = 5 }
+            question("Why are you here, \(savedName)?", Answers.purposes, icons: ["⚡️", "🎮", "🖐", "🎒", "🌟"]) { purpose = $0; step = 5 }
         case 5:
-            question("How do you type today?", Answers.experiences) { experience = $0; step = 6 }
+            question("How do you type today?", Answers.experiences, icons: ["🐣", "🙂", "😎", "🚀"]) { experience = $0; step = 6 }
         case 6:
             question("How long can you practice each day?",
-                     Answers.minutes.map { "\($0) minutes" }) { answer in
+                     Answers.minutes.map { "\($0) minutes" }, icons: ["⏱", "🕙", "🕑", "🔥"]) { answer in
                 dailyMinutes = Int(answer.prefix(while: \.isNumber)) ?? 10; step = 7 }
         case 7:
-            question("What feels the trickiest?", Answers.hardest) { answer in
+            question("What feels the trickiest?", Answers.hardest, icons: ["🎯", "🐢", "🦶", "🔢"]) { answer in
                 hardest = answer
                 goalDraft = Self.goalTiers(base: baseline?.wpm ?? 30)[1].wpm
                 step = 8 }
@@ -261,6 +263,7 @@ struct RootView: View {
             }
         default:
             VStack(spacing: 26) {
+                WoollyMascot(size: 150)
                 headline("Yay, \(savedName)! You’re in.")
                 if let result = baseline {
                     Text("\(result.wpm) WPM  ·  \(result.accuracy)% accuracy")
@@ -269,13 +272,15 @@ struct RootView: View {
                 whisper("Goal: \(goalWPM) WPM  ·  \(dailyMinutes) minutes a day")
                 pill("Enter  →") { introComplete = true }
             }
+            .overlay { CandyRain(count: 34, duration: 4.5).allowsHitTesting(false) }
         }
     }
 
-    private func question(_ title: String, _ options: [String], pick: @escaping (String) -> Void) -> some View {
-        VStack(spacing: 22) {
+    private func question(_ title: String, _ options: [String], icons: [String] = [], pick: @escaping (String) -> Void) -> some View {
+        VStack(spacing: 14) {
+            WoollyMascot(size: 118)
             headline(title, size: 46)
-            ChoiceList(options: options, onPick: pick)
+            ChoiceList(options: options, icons: icons, onPick: pick)
         }
     }
 
@@ -321,20 +326,47 @@ extension View {
 /// Bare option list: number keys 1–9 pick an answer, hover highlights.
 struct ChoiceList: View {
     let options: [String]
+    var icons: [String] = []
     let onPick: (String) -> Void
     @State private var hovered: Int?
+    @State private var picked: Int?
+    @State private var shown = false
+    private let colors: [Color] = [Clay.coral, Clay.sun, Clay.lime, Clay.sky, Clay.lilac]
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                Button { SoundFX.shared.play(.pop); onPick(option) } label: {
+                let color = colors[index % colors.count]
+                let on = hovered == index || picked == index
+                Button {
+                    SoundFX.shared.play(.pop)
+                    picked = index
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { onPick(option) }
+                } label: {
                     HStack(spacing: 14) {
-                        Text(hovered == index ? "▸" : "\(index + 1)")
-                            .font(.system(size: 18, weight: .bold, design: .monospaced)).frame(width: 26)
-                            .foregroundStyle(hovered == index ? Palette.accent : .white.opacity(0.75))
-                        Text(option).font(.custom("IowanOldStyle-Bold", size: 25)).pixelShadow()
+                        Text(index < icons.count ? icons[index] : "\(index + 1)")
+                            .font(.system(size: 24)).frame(width: 40)
+                        Text(option)
+                            .font(.custom("IowanOldStyle-Bold", size: 24))
+                            .foregroundStyle(Clay.ink)
+                        Spacer(minLength: 0)
+                        Text("\(index + 1)")
+                            .font(.system(size: 14, weight: .heavy, design: .rounded))
+                            .foregroundStyle(Clay.ink.opacity(0.45))
                     }
-                    .padding(.horizontal, 18).padding(.vertical, 5)
-                    .background(Capsule().fill(.white.opacity(hovered == index ? 0.2 : 0)))
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .frame(width: 560)
+                    .background(
+                        Capsule().fill(LinearGradient(colors: [color.tinted(0.35), color], startPoint: .top, endPoint: .bottom))
+                            .shadow(color: color.tinted(-0.4), radius: 0, y: 5)
+                    )
+                    .overlay(Capsule().stroke(.white.opacity(on ? 0.9 : 0.45), lineWidth: on ? 3 : 1.5))
+                    .scaleEffect(picked == index ? 1.06 : (on ? 1.02 : 1))
+                    .overlay { if picked == index { CandyBurst(count: 13, radius: 150, life: 0.9).allowsHitTesting(false) } }
+                    .opacity(shown ? 1 : 0)
+                    .offset(x: shown ? 0 : 60)
+                    .animation(.spring(response: 0.42, dampingFraction: 0.7).delay(Double(index) * 0.07), value: shown)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.6), value: on)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -342,6 +374,7 @@ struct ChoiceList: View {
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
             }
         }
+        .onAppear { shown = true }
     }
 }
 
