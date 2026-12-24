@@ -36,6 +36,7 @@ func keyboardLayout() -> String {
 
 struct RootView: View {
     @AppStorage("firstName") private var savedName = ""
+    @State private var showSplash = true
     @AppStorage("introComplete") private var introComplete = false
     @AppStorage("purpose") private var purpose = ""
     @AppStorage("experience") private var experience = ""
@@ -143,6 +144,13 @@ struct RootView: View {
         }
         .environmentObject(progress)
         .environmentObject(rewards)
+        .overlay {
+            if showSplash {
+                SplashView(onDone: { withAnimation(.easeOut(duration: 0.5)) { showSplash = false } })
+                    .transition(.opacity)
+                    .zIndex(100)
+            }
+        }
         .onAppear { MusicBox.shared.set(mood); if !introComplete { speakStep(step) } }
         .onChange(of: mood) { _, new in MusicBox.shared.set(new) }
         .onChange(of: step) { _, new in
