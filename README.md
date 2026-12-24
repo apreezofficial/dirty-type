@@ -10,7 +10,7 @@ A playful, native macOS typing app for kids, built with Swift and SwiftUI. It st
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/onboarding.jpg" alt="Onboarding"><br><sub><b>Welcome</b>: a pixel meadow, one question at a time</sub></td>
+    <td width="50%"><img src="docs/screenshots/onboarding.jpg" alt="Onboarding"><br><sub><b>Welcome</b>: tell Woolly your name, pop some candy, pick a picture</sub></td>
     <td width="50%"><img src="docs/screenshots/learn.jpg" alt="Learn hub"><br><sub><b>Learn</b>: 10 units, a spin wheel and Woolly the lamb</sub></td>
   </tr>
   <tr>
@@ -66,12 +66,12 @@ To build the distributable app yourself:
 
 ## What's inside
 
-**Welcome**: a pixel-art meadow where two teams throw spears across the field.
+**Welcome**: Woolly asks your name, you pop five candy letters, pick two pictures and play. No sentences to type.
 
-1. Asks your first name. Your keyboard layout is picked up quietly in the background.
-2. Two short typing rounds (case-insensitive) that measure your speed and accuracy.
-3. Why you're here, three quick questions, then a speed goal: Cozy, Brave, Rocket, or fine-tune.
-4. A "you're in" fanfare before the main app appears.
+1. Type your name and watch each letter land as a chunky key, or roll the dice for a silly one.
+2. Pop C-A-N-D-Y with the keyboard or the mouse. The next key glows on a picture of the keyboard.
+3. Pick what sounds fun, then turtle, bunny or rocket. That quietly sets the speed goal and how hard the games are.
+4. A candy party, then Home. Woolly reads every step aloud.
 
 **Home**: clay hills, floating keys, grazing goats and three cards.
 
@@ -79,7 +79,7 @@ To build the distributable app yourself:
 | --- | --- |
 | **Learn** | 10 units and 37 lessons: hand placement, home/top/bottom rows, numbers, capitals, punctuation, common words, sentences and speed building. Each lesson pays up to three candies. A finger-coloured keyboard shows which finger types the next key, plus a Spin-to-Learn wheel and Woolly the lamb. |
 | **Speed test** | A calm, silent typing arena. Four passage modes, a ghost that races at your best pace, blur-ahead mode, and a Keychron-style keyboard that presses down for every key you hit. |
-| **Games** | Word Rain and Key Runner, with best scores and a pause when you leave the app. |
+| **Games** | Word Rain, Key Runner, Candy Jar and Spear Duel, with best scores and a pause when you leave the app. |
 
 **Speed test tools**
 
@@ -92,7 +92,9 @@ To build the distributable app yourself:
 
 - **Word Rain**: words fall from the sky. Type each one to pop it before it lands. Three hearts, rising levels and combos.
 - **Key Runner**: Woolly runs across the meadow. Press the letter above each rock or bush to jump over it.
-- Both games **pause automatically** when you switch to another app, and you can pause with the button or Esc.
+- **Candy Jar**: words drop toward a jar. Type each one to catch it as candy. Eight candies is a level up.
+- **Spear Duel**: finish eight words before the goat's spear reaches the middle. The goat goes at your pace.
+- Every game **pauses automatically** when you switch to another app, and you can pause with the button or Esc.
 
 **Rewards**
 
@@ -116,8 +118,8 @@ Package.swift                    Swift package, macOS 14+, executable target
 Sources/DirtyType/
   DirtyTypeApp.swift             app lifecycle, welcome flow, navigation
   HomeView.swift                 clay home: backdrop, cards, trees, logo mark, card previews
-  PixelScene.swift               animated pixel-art welcome scene
-  TypingSession.swift            typing input and feedback used by the welcome rounds
+  PixelScene.swift               the earlier pixel-art welcome scene (kept, not shown) and shared text styles
+  Onboarding.swift               the welcome, led by Woolly, and its sunny meadow
   Curriculum.swift               units, lessons, drills and the progress store
   LearnView.swift                Learn hub: stats card, unit tiles, continue card, spin wheel
   LessonView.swift               lesson player (slides, drills, results) and the Woolly mascot
@@ -125,6 +127,9 @@ Sources/DirtyType/
   SpeedTest.swift                Speed test: modes, ghost, blur, live stats, race bar
   PhysicalKeyboard.swift         Keychron-style board and the key press tracker
   GamesMenu.swift                game picker
+  GameParts.swift                shared pause card, pause button and game pace
+  CandyJar.swift                 Candy Jar game
+  SpearDuel.swift                Spear Duel game
   WordRain.swift                 Word Rain game
   KeyRunner.swift                Key Runner game
   Rewards.swift                  streaks, stickers, best scores
@@ -152,7 +157,6 @@ docs/screenshots/                images used in this README
 
 ## Roadmap
 
-- Spear Duel, a third game
 - WPM history charts and a review mode for weak keys
 - Keyboard themes and an optional key-press sound for the Speed test
 - A notarized release and a downloadable `.dmg`
