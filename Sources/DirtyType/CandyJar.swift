@@ -26,17 +26,19 @@ final class JarGame: ObservableObject {
     @Published var level = 1
     @Published var typed = ""
     @Published var bonk: CGFloat = 0
-    var paused = false
+    @Published var paused = false
 
     let jarGoal = 8
     private var spawnClock = 0.0
     private var caught = 0
+    private var ease = 1.0   // slower rain for slower fingers
     private let colors: [Color] = [Clay.lime, Clay.sun, Clay.coral, Clay.sky, Clay.lilac, Clay.mint]
     private static let words = ["candy", "sweet", "lolly", "gummy", "jelly", "toffee", "lemon", "cherry", "mint", "fudge",
                                 "sugar", "honey", "marshmallow", "lollipop", "chocolate", "caramel", "peppermint", "liquorice"]
 
     func start() {
-        drops = []; fill = 0; score = 0; lives = 3; level = 1; typed = ""; caught = 0; spawnClock = 0.5
+        drops = []; fill = 0; score = 0; lives = 3; level = 1; typed = ""; caught = 0; spawnClock = 0.5; paused = false
+        ease = min(1.2, max(0.4, GamePace.wpm / 25))
         phase = .playing
         SoundFX.shared.play(.whoosh)
     }
@@ -51,10 +53,10 @@ final class JarGame: ObservableObject {
         guard phase == .playing, !paused else { return }
         spawnClock -= dt
         if spawnClock <= 0 {
-            let fall = 0.085 + 0.012 * CGFloat(level - 1)
+            let fall = (0.085 + 0.012 * CGFloat(level - 1)) * CGFloat(max(0.6, ease))
             drops.append(Drop(text: word(), x: CGFloat.random(in: 0.1...0.9),
                               speed: fall * CGFloat.random(in: 0.9...1.12), color: colors.randomElement() ?? Clay.sky))
-            spawnClock = max(1.0, 2.4 - 0.2 * Double(level - 1))
+            spawnClock = max(1.0, 2.4 - 0.2 * Double(level - 1)) / ease
         }
         for i in drops.indices where drops[i].caughtAt == nil { drops[i].y += drops[i].speed * CGFloat(dt) }
         let missed = drops.filter { $0.caughtAt == nil && $0.y >= 1 }
@@ -113,17 +115,18 @@ struct CandyJarView: View {
 
     var body: some View {
         ZStack {
-            ClayBackdrop(showProps: false)
+            KidMeadow()
             VStack(spacing: 0) {
                 header
                 field2
             }
-            if game.phase == .ready { overlay(title: "Candy Jar", text: "Words are falling into the jar! Type each one to catch it. Fill the jar to level up.", button: "Start") }
+            if game.phase == .ready { overlay(title: "Candy Jar", text: "Type the words. Fill the jar!", button: "Start") }
             if game.phase == .over { gameOver }
+            if game.paused && game.phase == .playing { PauseCard(onResume: resume) }
         }
         .foregroundStyle(.white)
         .onReceive(timer) { _ in game.step(1.0 / 30.0) }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in game.paused = true }
+        .onLeaveApp(pauseGame)
         .onChange(of: field) { _, new in game.input(new); if game.typed.isEmpty { field = "" } }
         .onChange(of: game.phase) { _, phase in
             if phase == .over && !finished {
@@ -134,6 +137,16 @@ struct CandyJarView: View {
             if phase == .playing { finished = false; field = ""; focused = true }
         }
         .onAppear { focused = true }
+    }
+
+    private func pauseGame() {
+        guard game.phase == .playing else { return }
+        game.paused = true
+    }
+
+    private func resume() {
+        game.paused = false
+        DispatchQueue.main.async { focused = true }
     }
 
     private var header: some View {
@@ -150,10 +163,11 @@ struct CandyJarView: View {
                 ForEach(0..<3, id: \.self) { i in
                     Image(systemName: i < game.lives ? "heart.fill" : "heart")
                         .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(i < game.lives ? Clay.coral : .white.opacity(0.6))
+                        .foregroundStyle(i < game.lives ? Clay.coral : Clay.ink.opacity(0.25))
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
+            PauseButton(action: pauseGame).disabled(game.phase != .playing || game.paused)
             AudioControls()
         }
         .padding(.horizontal, 28).padding(.top, 20)
@@ -161,10 +175,11 @@ struct CandyJarView: View {
 
     private func stat(_ label: String, _ value: String) -> some View {
         VStack(spacing: 0) {
-            Text(label).font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(1.5).opacity(0.7)
-            Text(value).font(.display(26)).monospacedDigit()
+            Text(label).font(.system(size: 10, weight: .bold, design: .rounded)).tracking(1).opacity(0.6)
+            Text(value).font(.kid(20)).monospacedDigit()
         }
-        .foregroundStyle(.white).softGlow().frame(minWidth: 70)
+        .foregroundStyle(Clay.ink).frame(minWidth: 70).padding(.vertical, 3)
+        .background(.white.opacity(0.92), in: Capsule())
     }
 
     private var field2: some View {
@@ -174,20 +189,20 @@ struct CandyJarView: View {
                     let live = drop.caughtAt == nil
                     bubble(drop)
                         .position(x: max(70, min(geo.size.width - 70, drop.x * geo.size.width)),
-                                  y: drop.y * (geo.size.height - 170) + 27)
+                                  y: drop.y * (geo.size.height - 300) + 27)
                         .opacity(live ? 1 : 0)
                         .scaleEffect(live ? 1 : 0.4)
                         .animation(.easeIn(duration: 0.35), value: live)
                 }
                 jar
-                    .position(x: geo.size.width / 2, y: geo.size.height - 130)
+                    .position(x: geo.size.width / 2, y: geo.size.height - 200)
                 VStack {
                     Spacer()
                     typedBar.padding(.bottom, 24)
                 }
                 .frame(maxWidth: .infinity)
                 TextField("", text: $field).textFieldStyle(.plain).opacity(0.01).frame(width: 2, height: 2)
-                    .focused($focused).disabled(game.phase != .playing)
+                    .focused($focused).disabled(game.phase != .playing || game.paused)
             }
             .overlay(Color(red: 1, green: 0.3, blue: 0.3).opacity(0.25 * game.bonk).allowsHitTesting(false))
             .contentShape(Rectangle())
@@ -208,25 +223,35 @@ struct CandyJarView: View {
         .overlay(Capsule().stroke(.white.opacity(match ? 0.95 : 0.4), lineWidth: match ? 4 : 2))
     }
 
-    /// The jar: fills with candy as words are caught.
+    /// The jar: every caught word drops in a wrapped candy.
     private var jar: some View {
-        let share = CGFloat(game.fill) / CGFloat(game.jarGoal)
-        return ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .fill(.white.opacity(0.22))
-                .frame(width: 260, height: 180)
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(LinearGradient(colors: [Clay.coral, Clay.sun], startPoint: .top, endPoint: .bottom))
-                .frame(width: 236, height: max(8, 160 * share))
-                .padding(.bottom, 10)
-                .animation(.spring(response: 0.4, dampingFraction: 0.7), value: game.fill)
+        ZStack {
+            RoundedRectangle(cornerRadius: 40, style: .continuous).fill(.white.opacity(0.45))
+                .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(.white, lineWidth: 7))
+                .frame(width: 280, height: 176)
+            VStack(spacing: 12) {
+                ForEach([1, 0], id: \.self) { row in
+                    HStack(spacing: 0) {
+                        ForEach(0..<4, id: \.self) { col in
+                            let i = row * 4 + col
+                            let on = i < game.fill
+                            Candy(color: CandyPalette.colors[i % CandyPalette.colors.count], size: 34)
+                                .rotationEffect(.degrees([-14.0, 9, -6, 16][col]))
+                                .opacity(on ? 1 : 0).offset(y: on ? 0 : -150)
+                                .animation(.spring(response: 0.45, dampingFraction: 0.6), value: on)
+                        }
+                    }
+                }
+            }
+            .padding(.top, 8)
+            Capsule().fill(Clay.coral).overlay(Capsule().stroke(.white.opacity(0.6), lineWidth: 3))
+                .frame(width: 226, height: 30).offset(y: -96)
         }
-        .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(.white.opacity(0.7), lineWidth: 4).frame(width: 260, height: 180))
     }
 
     private var typedBar: some View {
         Text(game.typed.isEmpty ? "type the falling words" : game.typed)
-            .font(.system(size: 28, weight: .bold, design: .monospaced))
+            .font(.system(size: 28, weight: .bold, design: .rounded))
             .foregroundStyle(Clay.ink.opacity(game.typed.isEmpty ? 0.45 : 1))
             .padding(.horizontal, 30).padding(.vertical, 12)
             .background(Capsule().fill(.white.opacity(0.95)))
@@ -237,7 +262,7 @@ struct CandyJarView: View {
             Color.black.opacity(0.28).ignoresSafeArea()
             VStack(spacing: 14) {
                 WoollyMascot(size: 100)
-                Text(title).font(.display(46)).foregroundStyle(Clay.ink)
+                Text(title).font(.kid(46)).foregroundStyle(Clay.ink)
                 Text(text).font(.system(size: 17, design: .rounded)).foregroundStyle(Clay.ink.opacity(0.75))
                     .multilineTextAlignment(.center).frame(maxWidth: 380)
                 Button { game.start() } label: {
@@ -257,9 +282,9 @@ struct CandyJarView: View {
         return ZStack {
             Color.black.opacity(0.28).ignoresSafeArea()
             VStack(spacing: 12) {
-                Text(game.score >= best && game.score > 0 ? "New best!" : "Yummy run!").font(.display(46)).foregroundStyle(Clay.ink)
-                Text("\(game.score)").font(.display(80)).monospacedDigit().foregroundStyle(Clay.coral)
-                Text("points  ·  level \(game.level)").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(Clay.ink.opacity(0.6))
+                Text(game.score >= best && game.score > 0 ? "New best!" : "Yummy run!").font(.kid(46)).foregroundStyle(Clay.ink)
+                Text("\(game.score)").font(.kid(80)).monospacedDigit().foregroundStyle(Clay.coral)
+                Text("points  ·  level \(game.level)").font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(Clay.ink.opacity(0.6))
                 HStack(spacing: 12) {
                     Button(action: onBack) {
                         Text("Back").font(.system(size: 17, weight: .bold, design: .rounded))

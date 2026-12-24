@@ -165,7 +165,7 @@ struct ClayBackdrop: View {
         c.fill(Path(ellipseIn: CGRect(x: x - 3 * s, y: y - 2 * s, width: 6 * s, height: 6 * s)), with: .color(ink))
     }
 
-    private static func goat(_ c: inout GraphicsContext, x: CGFloat, base: CGFloat, s: CGFloat, facing: CGFloat, t: Double, phase: Double) {
+    fileprivate static func goat(_ c: inout GraphicsContext, x: CGFloat, base: CGFloat, s: CGFloat, facing: CGFloat, t: Double, phase: Double) {
         let cream = Color(red: 0.98, green: 0.95, blue: 0.88)
         let shade = Color(red: 0.84, green: 0.78, blue: 0.68)
         let hoof = Color(red: 0.36, green: 0.30, blue: 0.26)
@@ -411,7 +411,7 @@ struct HomeView: View {
                                  color: Clay.coral, action: onGames) { GamepadArt() } foot: {
                             VStack(alignment: .leading, spacing: 12) {
                                 GamesPreview()
-                                Pill(icon: "play.fill", text: "2 GAMES TO PLAY")
+                                Pill(icon: "play.fill", text: "4 GAMES TO PLAY")
                             }
                         }
                     }
@@ -639,5 +639,18 @@ struct GamesPreview: View {
                 Text("+\(upNext.count - 2) more").font(.system(size: 11, weight: .bold, design: .rounded)).opacity(0.6).fixedSize()
             }
         }
+    }
+}
+
+/// The meadow goat, big and facing left.
+struct GoatFigure: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { timeline in
+            Canvas { context, size in
+                ClayBackdrop.goat(&context, x: size.width * 0.56, base: size.height * 0.94, s: size.height / 78, facing: -1,
+                                  t: timeline.date.timeIntervalSinceReferenceDate * 0.5, phase: 0)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
