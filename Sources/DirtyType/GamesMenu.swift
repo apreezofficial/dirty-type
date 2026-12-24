@@ -5,6 +5,8 @@ struct GamesMenuView: View {
     let onBack: () -> Void
     let onRain: () -> Void
     let onRunner: () -> Void
+    let onJar: () -> Void
+    let onDuel: () -> Void
     @EnvironmentObject private var rewards: Rewards
 
     var body: some View {
@@ -43,7 +45,7 @@ struct GamesMenuView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("PICK A GAME").font(.system(size: 13, weight: .bold, design: .monospaced)).tracking(2.5)
                         .foregroundStyle(Clay.ink.opacity(0.7))
-                    HStack(spacing: 24) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible(), spacing: 24)], spacing: 22) {
                         ClayCard(title: "Word Rain", subtitle: "Type each falling word to pop it before it lands.",
                                  color: Clay.sky, action: onRain) {
                             Image(systemName: "cloud.rain.fill").font(.system(size: 62)).foregroundStyle(.white)
@@ -55,6 +57,18 @@ struct GamesMenuView: View {
                             Image(systemName: "figure.run").font(.system(size: 62)).foregroundStyle(Clay.ink)
                         } foot: {
                             Pill(icon: "trophy.fill", text: rewards.runnerBest > 0 ? "Best \(rewards.runnerBest)" : "Not played yet")
+                        }
+                        ClayCard(title: "Candy Jar", subtitle: "Type the words to catch candies and fill the jar.",
+                                 color: Clay.coral, action: onJar) {
+                            Image(systemName: "takeoutbag.and.cup.and.straw.fill").font(.system(size: 56)).foregroundStyle(.white)
+                        } foot: {
+                            Pill(icon: "trophy.fill", text: rewards.bestScore("jar") > 0 ? "Best \(rewards.bestScore("jar"))" : "Not played yet")
+                        }
+                        ClayCard(title: "Spear Duel", subtitle: "Race Woolly against the goat. Finish words to throw spears.",
+                                 color: Clay.lilac, action: onDuel) {
+                            Image(systemName: "bolt.horizontal.fill").font(.system(size: 56)).foregroundStyle(.white)
+                        } foot: {
+                            Pill(icon: "trophy.fill", text: rewards.bestScore("duel") > 0 ? "Wins \(rewards.bestScore("duel"))" : "Not played yet")
                         }
                     }
                     .frame(maxHeight: 300)

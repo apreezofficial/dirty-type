@@ -132,6 +132,17 @@ final class Rewards: ObservableObject {
         practiced()
     }
 
+    /// Best score and play count for games added later (Candy Jar, Spear Duel). Stored per game id.
+    func recordGame(_ id: String, score: Int, title: String) {
+        let best = max(defaults.integer(forKey: id + "Best"), score)
+        defaults.set(best, forKey: id + "Best")
+        defaults.set(defaults.integer(forKey: id + "Plays") + 1, forKey: id + "Plays")
+        remember(game: title, score: score)
+        practiced()
+    }
+
+    func bestScore(_ id: String) -> Int { defaults.integer(forKey: id + "Best") }
+
     private func remember(game: String, score: Int) {
         lastGame = game; lastScore = score
         defaults.set(game, forKey: "lastGame")
@@ -178,7 +189,8 @@ final class Rewards: ObservableObject {
         speedBest = 0; speedRuns = 0; ghostWins = 0; goalHits = 0
         for key in ["streakLast", "streakCount", "bestStreak", "stickers", "rainBest", "rainLast", "rainPlays",
                     "runnerBest", "runnerLast", "runnerPlays", "lastGame", "lastScore",
-                    "speedBest", "speedRuns", "ghostWins", "goalHits"] {
+                    "speedBest", "speedRuns", "ghostWins", "goalHits",
+                    "jarBest", "jarPlays", "duelBest", "duelPlays"] {
             defaults.removeObject(forKey: key)
         }
     }
